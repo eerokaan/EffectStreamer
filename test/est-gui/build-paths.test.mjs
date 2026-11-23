@@ -1,12 +1,11 @@
-import {it,expect,vi,beforeEach,afterEach} from 'vitest';
+import {it,expect} from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {build,loadConfigFromFile} from './tools.mjs';
+import {clonedTooling} from './fixtures/cloned-tooling.mjs';
 const require=createRequire(import.meta.url),{checkoutPaths}=require('../../common/transient-paths.cjs');
 const project=path.resolve(import.meta.dirname,'../../est-gui');
-beforeEach(()=>vi.stubEnv('EST_DISTRIBUTION_DIR',undefined));
-afterEach(()=>vi.unstubAllEnvs());
 it('the browser entry is isolated from native entries, with shared public assets and private caches',async()=>{
     const {default:config}=await import('../../est-gui/vite.web.config.mjs');
     const base=checkoutPaths().base;
@@ -38,15 +37,6 @@ it('Electron dev/preview resolve a managed app and source inputs without bundled
         }
     }
 });
-function clonedTooling() {
-    const root=checkoutPaths().temporaryDirectory('est-gui','tool-policy-'),source=path.resolve(project,'..');
-    const files=['common/transient-paths.cjs','common/direct-write.cjs','common/run-tool.cjs','est-gui/build_scripts/run.cjs','est-gui/package.json','est-gui/vite.web.config.mjs'];
-    for(const file of files){fs.mkdirSync(path.dirname(path.join(root,file)),{recursive:true});fs.copyFileSync(path.join(source,file),path.join(root,file));}
-    fs.symlinkSync(path.join(project,'node_modules'),path.join(root,'est-gui/node_modules'),'dir');
-    const {createTransientPaths}=require('../../common/transient-paths.cjs'),paths=createTransientPaths({anchor:root});
-    return {root,paths,runGui:require(path.join(root,'est-gui/build_scripts/run.cjs')).runGui,
-        close(){fs.rmSync(paths.base,{recursive:true,force:true});fs.rmSync(root,{recursive:true,force:true});}};
-}
 it('standalone Vite builds require an explicit destination instead of silently publishing a second bundle',async()=>{
     const fixture=clonedTooling();
     try {

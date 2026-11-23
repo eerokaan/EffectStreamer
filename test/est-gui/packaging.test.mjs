@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {getCoreSpawnOptions} from '../../est-gui/src/main/lib/coreProcess.js';
+import {clonedTooling} from './fixtures/cloned-tooling.mjs';
 const require=createRequire(import.meta.url),guiRequire=createRequire(new URL('../../est-gui/package.json',import.meta.url));
 const {checkoutPaths}=require('../../common/transient-paths.cjs');
 const {runtimeFixture,runtimeCheckout}=require('../est-core/fixtures/runtime-sdk.cjs');
@@ -35,47 +36,32 @@ for(const target of ['linux','win'])it(`${target} packaged native resources are 
         await expect(afterPack({electronPlatformName:target==='win'?'win32':'linux',appOutDir})).rejects.toThrow(/exist|overwrite/i);
     } finally {await fs.rm(root,{recursive:true,force:true});await fs.rm(paths.base,{recursive:true,force:true});for(const [name,value] of Object.entries(original)){if(value===undefined)delete process.env[name];else process.env[name]=value;}}
 });
-for(const target of ['linux','win'])it(`${target} uses the exact distribution override and packages the shared native audio`,async()=>{
-    const root=checkoutPaths().temporaryDirectory('est-gui','pack-command-'),original=process.env.EST_DISTRIBUTION_DIR,calls=[];
+for(const target of ['linux','win'])it(`${target} packages the shared native audio`,async()=>{
+    const fixture=clonedTooling(),gui=path.join(fixture.root,'est-gui'),calls=[];
     try {
-        process.env.EST_DISTRIBUTION_DIR=path.join(root,'dist');
-        const {runGui}=require('../../est-gui/build_scripts/run.cjs');
-        expect(await runGui('package',[target,'--dir'],{spawnTool:async(executable,args,options)=>{calls.push({args,...options});return 0;}})).toBe(0);
+        await fs.symlink(path.resolve(import.meta.dirname,'../../est-gui/src'),path.join(gui,'src'),'dir');
+        expect(await fixture.runGui('package',[target,'--dir'],{spawnTool:async(executable,args,options)=>{calls.push({args,...options});return 0;}})).toBe(0);
         expect(calls).toHaveLength(2);
         const config=JSON.parse(await fs.readFile(calls[1].args[calls[1].args.indexOf('--config')+1]));
-        expect(config.directories.output).toBe(process.env.EST_DISTRIBUTION_DIR);
-        expect(config.directories.app).toBe(checkoutPaths().path('est-gui','app'));
+        expect(config.directories.output).toBe(path.join(gui,'dist',target));
+        expect(config.directories.app).toBe(fixture.paths.path('est-gui','app'));
         expect(calls[1].args[calls[1].args.indexOf('--projectDir')+1]).toBe(config.directories.app);
         const {getConfig}=guiRequire('app-builder-lib/out/util/config/config.js');
         const effective=await getConfig(config.directories.app,calls[1].args[calls[1].args.indexOf('--config')+1],null);
-        expect(effective.extraResources).toEqual([{from:path.resolve(import.meta.dirname,'../../est-gui/src/shared/public/audio'),to:'audio'}]);
+        expect(effective.extraResources).toEqual([{from:path.join(gui,'src/shared/public/audio'),to:'audio'}]);
         for (const language of ['german','english']) {
             const wav=await fs.readFile(path.join(effective.extraResources[0].from,`P501_C_${language}_f1_FB_48k.wav`));
             expect(wav.toString('ascii',0,4)).toBe('RIFF');expect(wav.readUInt32LE(24)).toBe(48000);
         }
-        await expect(runGui('package',[target],{spawnTool:async()=>0})).rejects.toThrow(/exist|overwrite/i);
-    } finally {await fs.rm(root,{recursive:true,force:true});if(original===undefined)delete process.env.EST_DISTRIBUTION_DIR;else process.env.EST_DISTRIBUTION_DIR=original;}
-});
-it('web builds reserve the exact override before invoking Vite and refuse a second build there',async()=>{
-    const root=checkoutPaths().temporaryDirectory('est-gui','web-command-'),original=process.env.EST_DISTRIBUTION_DIR;
-    const output=path.join(root,'external','site');process.env.EST_DISTRIBUTION_DIR=output;
-    const {runGui}=require('../../est-gui/build_scripts/run.cjs');
-    try {
-        const calls=[];expect(await runGui('web-build',[],{spawnTool:async(_node,args)=>{calls.push(args);return 0;}})).toBe(0);
-        expect(await fs.readdir(output)).toEqual([]);
-        expect(calls[0][calls[0].indexOf('--outDir')+1]).toBe(output);
-        await fs.writeFile(path.join(output,'keep'),'keep');
-        await expect(runGui('web-build',[],{spawnTool:async()=>0})).rejects.toThrow(/exist|overwrite/i);
-        expect(await fs.readFile(path.join(output,'keep'),'utf8')).toBe('keep');
-    } finally {await fs.rm(root,{recursive:true,force:true});if(original===undefined)delete process.env.EST_DISTRIBUTION_DIR;else process.env.EST_DISTRIBUTION_DIR=original;}
+    } finally {fixture.close();}
 });
 it('a failed GUI package command reports the incomplete destination and preserves the failure status',async()=>{
-    const root=checkoutPaths().temporaryDirectory('est-gui','pack-error-'),previous=process.env.EST_DISTRIBUTION_DIR,messages=[];
-    process.env.EST_DISTRIBUTION_DIR=path.join(root,'dist');const spy=vi.spyOn(console,'error').mockImplementation(message=>messages.push(String(message)));
+    const fixture=clonedTooling(),messages=[];
+    const spy=vi.spyOn(console,'error').mockImplementation(message=>messages.push(String(message)));
     try {
-        const {runGui}=require('../../est-gui/build_scripts/run.cjs');expect(await runGui('package',['linux'],{spawnTool:async()=>7})).toBe(7);
-        expect(messages.join('\n')).toContain(process.env.EST_DISTRIBUTION_DIR);expect(messages.join('\n')).toMatch(/incomplete/i);
-    } finally {spy.mockRestore();await fs.rm(root,{recursive:true,force:true});if(previous===undefined)delete process.env.EST_DISTRIBUTION_DIR;else process.env.EST_DISTRIBUTION_DIR=previous;}
+        expect(await fixture.runGui('package',['linux'],{spawnTool:async()=>7})).toBe(7);
+        expect(messages.join('\n')).toContain(path.join(fixture.root,'est-gui/dist/linux'));expect(messages.join('\n')).toMatch(/incomplete/i);
+    } finally {spy.mockRestore();fixture.close();}
 });
 it.skipIf(!process.env.EST_PACKAGED_GUI_DIR)('the packaged Electron resources contain the source core, P.501 and Node-only common runtime',async()=>{
     const base=path.resolve(process.env.EST_PACKAGED_GUI_DIR),resources=path.join(base,'resources');

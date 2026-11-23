@@ -4,12 +4,13 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source "$root/../common/transient-paths.sh"
 target=${TARGET_OS:-linux}
 case "$target" in linux) extension= ;; win) extension=.exe ;; *) echo 'TARGET_OS must be linux or win' >&2; exit 1 ;; esac
-destination=${EST_DISTRIBUTION_DIR:-"$root/dist/$target"}
-if [[ -e "$destination" ]]; then echo "Refusing to overwrite $destination; choose a new EST_DISTRIBUTION_DIR" >&2; exit 1; fi
+destination="$root/dist/$target"
+if [[ -L "$root/dist" ]]; then echo "Refusing to build through symlink: $root/dist" >&2; exit 1; fi
+if [[ -e "$destination" || -L "$destination" ]]; then echo "Refusing to overwrite $destination; move the existing output before rebuilding" >&2; exit 1; fi
 : "${SDK:?Set SDK to the matching GStreamer SDK}"
 : "${EST_NETSIM_PLUGIN:?Set EST_NETSIM_PLUGIN to the matching custom plugin}"
 est_transient_prepare "$root/.." est-server
-mkdir -p -- "$(dirname -- "$destination")"
+mkdir -p -- "$root/dist"
 mkdir -m 700 -- "$destination"
 trap 'echo "Build failed; incomplete distribution may remain at $destination" >&2' ERR
 work=$EST_TRANSIENT_RUN_DIR

@@ -18,19 +18,13 @@ function application(paths) {
     return app;
 }
 function reserveDistribution(target) {
-    const output=path.resolve(process.env.EST_DISTRIBUTION_DIR || path.join(project,'dist',target));
-    // Walk one component at a time: recursive mkdir would follow a symlinked
-    // dist (or override ancestor) and create the new release outside it.
-    let parent=path.parse(output).root;
-    for(const part of path.relative(parent,path.dirname(output)).split(path.sep).filter(Boolean)) {
-        parent=path.join(parent,part);
-        try {fs.mkdirSync(parent,{mode:0o700});} catch(error) {
-            if(error.code!=='EEXIST')throw error;
-            if(!fs.lstatSync(parent).isDirectory())throw new Error('Unsafe distribution ancestor (symlink or non-directory): '+parent);
-        }
+    const dist=path.join(project,'dist'),output=path.join(dist,target);
+    try {fs.mkdirSync(dist,{mode:0o700});} catch(error) {
+        if(error.code!=='EEXIST')throw error;
+        if(!fs.lstatSync(dist).isDirectory())throw new Error('Unsafe distribution directory (symlink or non-directory): '+dist);
     }
     try {fs.mkdirSync(output,{mode:0o700});} catch(error) {
-        if(error.code==='EEXIST')throw new Error('Refusing to overwrite existing distribution: '+output+'; choose a new EST_DISTRIBUTION_DIR');
+        if(error.code==='EEXIST')throw new Error('Refusing to overwrite existing distribution: '+output+'; move it before rebuilding');
         throw error;
     }
     return output;

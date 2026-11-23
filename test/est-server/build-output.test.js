@@ -8,14 +8,14 @@ const {runtimeFixture,runtimeCheckout}=require('../est-core/fixtures/runtime-sdk
 const serverRoot=path.resolve(__dirname,'../../est-server');
 for(const target of ['linux','win'])test(`${target} SEA build stages the runtime without needing or bundling a web build`,t=>{
     const root=checkoutPaths().temporaryDirectory('est-server','build-');t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
-    const input=runtimeFixture(root,target),bin=path.join(root,'bin'),destination=path.join(root,'dist'),capture=path.join(root,'calls.jsonl');
+    const input=runtimeFixture(root,target),bin=path.join(root,'bin'),capture=path.join(root,'calls.jsonl');
     const {checkout,paths}=runtimeCheckout(root,input,['common/transient-paths.sh','est-server/build_scripts/build.sh','est-core/build_scripts/stage-runtime.cjs','est-server/README.md',...['local','remote'].map(mode=>`est-server/est-server.config.${mode}.example.json`)]);
     t.after(()=>fs.rmSync(paths.base,{recursive:true,force:true}));
-    const script=path.join(checkout,'est-server/build_scripts/build.sh');
+    const script=path.join(checkout,'est-server/build_scripts/build.sh'),destination=path.join(checkout,'est-server/dist',target);
     fs.mkdirSync(bin);
     fs.writeFileSync(path.join(bin,'node'),`#!${process.execPath}\nconst fs=require('fs'),cp=require('child_process'),args=process.argv.slice(2);fs.appendFileSync(process.env.CAPTURE,JSON.stringify({args,tmp:process.env.TMPDIR})+'\\n');if(args[0].includes('/@vercel/ncc/')){const out=args[args.indexOf('-o')+1];fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/index.js','bundle');}else if(args[0]==='--experimental-sea-config'){const config=JSON.parse(fs.readFileSync(args[1]));fs.writeFileSync(config.output,'blob');}else if(args[0].includes('/postject/')){if(process.env.FAIL_INJECTION)process.exit(7);}else {const result=cp.spawnSync(${JSON.stringify(process.execPath)},args,{stdio:'inherit'});process.exit(result.status??1);}\n`,{mode:0o700});
     fs.writeFileSync(path.join(bin,'curl'),`#!${process.execPath}\nconst fs=require('fs'),a=process.argv;fs.writeFileSync(a[a.indexOf('-o')+1],'windows-node');\n`,{mode:0o700});
-    const env={...process.env,TARGET_OS:target,SDK:input.sdk,EST_NETSIM_PLUGIN:input.netsimPlugin,EST_DISTRIBUTION_DIR:destination,PATH:bin+':'+process.env.PATH,CAPTURE:capture,NODE_VERSION:'22.22.3'};
+    const env={...process.env,TARGET_OS:target,SDK:input.sdk,EST_NETSIM_PLUGIN:input.netsimPlugin,PATH:bin+':'+process.env.PATH,CAPTURE:capture,NODE_VERSION:'22.22.3'};
     const result=spawnSync('bash',[script],{env,encoding:'utf8'});assert.equal(result.status,0,result.stderr+'\n'+result.stdout+'\n'+(fs.existsSync(capture)?fs.readFileSync(capture,'utf8'):''));
     const calls=fs.readFileSync(capture,'utf8').trim().split('\n').map(JSON.parse),stage=calls.find(call=>call.args[0].endsWith('stage-runtime.cjs'));
     assert.equal(stage.args[1],path.join(destination,'core'));
