@@ -6,7 +6,7 @@ const path=require('node:path');
 
 async function negotiate(t,role,{tone=false}={}) {
     const ports=await allocatePorts(t);
-    const args=['--mode',role,'--device-type','webrtc','--control','ndjson','--recording','none','--ice-min-port','45000','--ice-max-port','45050','--echo-port',String(ports[1]),'--record-port',String(ports[2]),...(role==='sender'?['--peerip','127.0.0.1','--peer-port',String(ports[0])]:['--bind-address','127.0.0.1','--listen-port',String(ports[0])])];
+    const args=['--mode',role,'--device-type','webrtc','--api','ndjson','--recording','none','--ice-min-port','45000','--ice-max-port','45050','--echo-port',String(ports[1]),'--record-port',String(ports[2]),...(role==='sender'?['--peer-ip','127.0.0.1','--peer-port',String(ports[0])]:['--listen-port',String(ports[0])])];
     const core=await startCore({executable:corePath(),args,env:{...process.env,HOME:temporaryHome(t)},timeoutMs:5000});
     const peer=await startCore({executable:path.join(path.dirname(corePath()),'webrtc-peer'),args:[role==='sender'?'sender':'receiver',...(tone?['tone']:[])],timeoutMs:5000});
     t.after(async()=>{try {await core.stop({timeoutMs:7000});} finally {await peer.stop({timeoutMs:1000});}});
@@ -21,9 +21,10 @@ async function negotiate(t,role,{tone=false}={}) {
 }
 
 test('WebRTC requires managed signaling and rejects native device IDs',()=>{
-    assert.match(runCli(['--mode','receiver','--device-type','webrtc']).stderr,/requires.*ndjson/i);
-    assert.match(runCli(['--mode','receiver','--device-type','webrtc','--control','ndjson','--device-id','default']).stderr,/device-id.*invalid/i);
-    assert.match(runCli(['--mode','receiver','--device-type','webrtc','--control','ndjson','--ice-min-port','60000','--ice-max-port','50000']).stderr,/ICE.*range/i);
+    const args=['--mode','receiver','--device-type','webrtc','--recording','none'];
+    assert.match(runCli([...args,'--api','none']).stderr,/requires --api ndjson/i);
+    assert.match(runCli([...args,'--api','ndjson','--device-id','default']).stderr,/device-id.*invalid/i);
+    assert.match(runCli([...args,'--api','ndjson','--ice-min-port','60000','--ice-max-port','50000']).stderr,/ICE.*range/i);
 });
 test('WebRTC priming sends only silence until audio.start releases microphone content', {timeout:15000},async(t)=>{
     const {core,ports}=await negotiate(t,'sender',{tone:true});
@@ -53,7 +54,7 @@ test('a GStreamer offerer sends silent Opus to the sender backend and produces i
 test('native discontinuities preserve partial PCM blocks instead of dropping audio to force packet size', {timeout:10000},async(t)=>{
     const dgram=require('node:dgram');const socket=dgram.createSocket('udp4');
     t.after(()=>socket.close());await new Promise(resolve=>socket.bind(0,'127.0.0.1',resolve));
-    const core=await startCore({executable:corePath(),args:['--mode','sender','--device-type','alsa','--device-id','null','--control','ndjson','--recording','none','--peerip','127.0.0.1','--peer-port',String(socket.address().port)],timeoutMs:3000});
+    const core=await startCore({executable:corePath(),args:['--mode','sender','--device-type','alsa','--device-id','null','--api','ndjson','--recording','none','--peer-ip','127.0.0.1','--peer-port',String(socket.address().port)],timeoutMs:3000});
     t.after(()=>core.stop({timeoutMs:7000}));
     const packets=new Promise(resolve=>{const values=[];socket.on('message',packet=>{values.push(packet.length);if(values.length===20) resolve(values);});});
     await core.request('audio.start',{});
@@ -72,7 +73,7 @@ test('the receiver backend sends the received mix as negotiated Opus to a GStrea
 test('both WebRTC roles are controllable before any media, reject malformed SDP and stop before negotiation', {timeout:20000},async(t)=>{
     for(const mode of ['sender','receiver']) {
         const ports=await allocatePorts(t);
-        const core=await startCore({executable:corePath(),args:['--mode',mode,'--device-type','webrtc','--control','ndjson','--recording','none','--echo-port',String(ports[1]),'--record-port',String(ports[2]),...(mode==='sender'?['--peerip','127.0.0.1','--peer-port',String(ports[0])]:['--bind-address','127.0.0.1','--listen-port',String(ports[0])])],env:{...process.env,HOME:temporaryHome(t)},timeoutMs:3000});
+        const core=await startCore({executable:corePath(),args:['--mode',mode,'--device-type','webrtc','--api','ndjson','--recording','none','--echo-port',String(ports[1]),'--record-port',String(ports[2]),...(mode==='sender'?['--peer-ip','127.0.0.1','--peer-port',String(ports[0])]:['--listen-port',String(ports[0])])],env:{...process.env,HOME:temporaryHome(t)},timeoutMs:3000});
         t.after(()=>core.stop({timeoutMs:7000}));
         await assert.rejects(core.request('webrtc.offer',{type:'offer',sdp:'not SDP'}),/SDP|Opus|audio/i);
         await assert.rejects(core.request('webrtc.ice',{candidate:'not a candidate',sdpMLineIndex:0}),/candidate/);
@@ -83,7 +84,7 @@ test('both WebRTC roles are controllable before any media, reject malformed SDP 
 });
 test('stopping with an offer in flight cancels asynchronous callbacks without a stale process', {timeout:15000},async(t)=>{
     const ports=await allocatePorts(t);
-    const core=await startCore({executable:corePath(),args:['--mode','sender','--device-type','webrtc','--control','ndjson','--recording','none','--peerip','127.0.0.1','--peer-port',String(ports[0]),'--echo-port',String(ports[1])],timeoutMs:3000});
+    const core=await startCore({executable:corePath(),args:['--mode','sender','--device-type','webrtc','--api','ndjson','--recording','none','--peer-ip','127.0.0.1','--peer-port',String(ports[0]),'--echo-port',String(ports[1])],timeoutMs:3000});
     const peer=await startCore({executable:path.join(path.dirname(corePath()),'webrtc-peer'),args:['sender'],timeoutMs:3000});
     t.after(async()=>{try{await core.stop({timeoutMs:7000});}finally{await peer.stop({timeoutMs:1000});}});
     const offer=await peer.request('test.offer',{});

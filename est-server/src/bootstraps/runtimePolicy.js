@@ -4,9 +4,7 @@ const MEDIA_POLICY = Object.freeze({
     playbackDrainMs: 250,
     startupTimeoutMs: 30000,
     stopTimeoutMs: 7000,
-    jitterMs: 20,
-    opusBitrate: 128000,
-    rtpFrames: 128
+    jitterMs: 20
 });
 const SESSION_POLICY = Object.freeze({ maxWaitingParticipants: 100 });
 const RECORDING_POLICY = Object.freeze({ uploadTimeoutMs: 600000, chunkBytes: 1048576 });

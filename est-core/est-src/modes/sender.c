@@ -158,7 +158,7 @@ int run_sender(SenderParams* params) {
     g_printerr("  Platform: %s\n", get_platform_name());
     g_printerr("  Backend: %s\n", get_device_type_name(params->device_type));
     if (params->device_id) g_printerr("  Device ID: %s\n", params->device_id);
-    g_printerr("  Peer IP: %s\n", params->peerip);
+    g_printerr("  Peer IP: %s\n", params->peer_ip);
     g_printerr("  Additional Native Delay: %d ms\n", params->nativedelay);
     g_printerr("  Additional Echo Delay: %d ms\n", params->echodelay);
     g_printerr("  Packet Loss Type: %s\n", packetloss_type);
@@ -215,7 +215,8 @@ int run_sender(SenderParams* params) {
 
     // clang-format off
     g_object_set(G_OBJECT(rtpL16pay), "pt", 96, NULL);
-    g_object_set(packetizer, "output-buffer-size", (guint)(params->rtp_frames * 2), "strict-buffer-size", FALSE, NULL);
+    // Target 128 mono L16 frames per packet; retain partial buffers at discontinuities and EOS.
+    g_object_set(packetizer, "output-buffer-size", 128u * 2u, "strict-buffer-size", FALSE, NULL);
     // Decoded Opus arrives in multi-packet blocks. Clock each split PCM buffer
     // before the impairment branches instead of bursting a whole block into
     // their small RTP jitterbuffers. Do not clock after the configured delays.
@@ -223,7 +224,7 @@ int run_sender(SenderParams* params) {
     g_object_set(G_OBJECT(queue1), "max-size-buffers", (guint)0, "max-size-bytes", (guint)0, "max-size-time", (guint64)0, "min-threshold-time", nativedelay, NULL);
     g_object_set(G_OBJECT(queue2), "max-size-buffers", (guint)0, "max-size-bytes", (guint)0, "max-size-time", (guint64)0, "min-threshold-time", echodelay, NULL);
     if (queue3) g_object_set(G_OBJECT(queue3), "max-size-buffers", (guint)0, "max-size-bytes", (guint)0, "max-size-time", (guint64)0, "min-threshold-time", (guint64)0, NULL);
-    g_object_set(G_OBJECT(udpsink1), "host", params->peerip, "port", params->peer_port, "sync", FALSE, NULL);
+    g_object_set(G_OBJECT(udpsink1), "host", params->peer_ip, "port", params->peer_port, "sync", FALSE, NULL);
     g_object_set(G_OBJECT(udpsink2), "host", "127.0.0.1", "port", params->echo_port, "sync", FALSE, NULL);
     if (udpsink3) g_object_set(G_OBJECT(udpsink3), "host", "127.0.0.1", "port", params->record_port, "sync", FALSE, NULL);
     

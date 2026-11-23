@@ -164,7 +164,7 @@ test('internal transport and safety policies cannot be overridden in either mode
         for (const [section,keys] of [
             ['server',['allowDevelopmentAdmission','maxWaitingParticipants']],
             ['sessions',['maxWaitingParticipants','chunkBytes','maxBytesPerParticipant','uploadTimeoutMs']],
-            ['remote',['coreExecutable','internalPortRange','playbackDrainMs','startupTimeoutMs','stopTimeoutMs','jitterMs','opusBitrate','rtpFrames']]
+            ['remote',['coreExecutable','internalPortRange','playbackDrainMs','startupTimeoutMs','stopTimeoutMs','jitterMs','opusBitrate']]
         ]) for (const key of keys) {
             const raw=fixture();raw[section][key]=1;
             assert.throws(()=>normalizeConfig(raw),error=>error.message.includes(`${section}.${key}`));
@@ -174,7 +174,7 @@ test('internal transport and safety policies cannot be overridden in either mode
         assert.equal(config.recordings.chunkBytes,1048576);assert.equal(config.recordings.uploadTimeoutMs,600000);
         assert.deepEqual(config.remote.internalPortRange,[40000,49999]);
         assert.equal(config.remote.playbackDrainMs,250);assert.equal(config.remote.startupTimeoutMs,30000);assert.equal(config.remote.stopTimeoutMs,7000);
-        assert.equal(config.remote.jitterMs,20);assert.equal(config.remote.opusBitrate,128000);assert.equal(config.remote.rtpFrames,128);
+        assert.equal(config.remote.jitterMs,20);
     }
 });
 

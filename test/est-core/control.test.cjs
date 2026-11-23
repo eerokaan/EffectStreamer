@@ -4,13 +4,24 @@ const {runCli,allocatePorts,startProcess,feedRtp}=require('./fixtures.cjs');
 const {startCore}=require('../../common/core-process.cjs');
 const {corePath,temporaryHome}=require('./fixtures.cjs');
 
+for (const role of ['sender','receiver']) {
+    test(`${role} requires an explicit API selection`,()=>{
+        const args=['--mode',role,'--device-type','stdio','--recording','none'];
+        if(role==='sender') args.push('--peer-ip','127.0.0.1');
+        const missing=runCli(args);
+        assert.equal(missing.status,1,missing.stderr);
+        assert.match(missing.stderr,/--api is required.*none.*ndjson/);
+        const invalid=runCli([...args,'--api','json']);
+        assert.equal(invalid.status,1);assert.match(invalid.stderr,/Invalid --api/);
+    });
+}
 test('raw stdio explicitly rejects control framing',()=>{
-    const r=runCli(['--mode','receiver','--device-type','stdio','--control','ndjson']);
+    const r=runCli(['--mode','receiver','--device-type','stdio','--recording','none','--api','ndjson']);
     assert.equal(r.status,1);assert.match(r.stderr,/incompatible.*stdio/i);
 });
 async function managed(t) {
     const ports=await allocatePorts(t);
-    const core=await startCore({executable:corePath(),args:['--mode','receiver','--device-type','alsa','--device-id','null','--control','ndjson','--listen-port',String(ports[0]),'--echo-port',String(ports[1]),'--record-port',String(ports[2])],env:{...process.env,HOME:temporaryHome(t)},timeoutMs:3000});
+    const core=await startCore({executable:corePath(),args:['--mode','receiver','--device-type','alsa','--device-id','null','--api','ndjson','--recording','wav','--listen-port',String(ports[0]),'--echo-port',String(ports[1]),'--record-port',String(ports[2])],env:{...process.env,HOME:temporaryHome(t)},timeoutMs:3000});
     t.after(()=>core.stop({timeoutMs:3000}));
     return {core,ports};
 }

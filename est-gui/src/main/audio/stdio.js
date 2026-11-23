@@ -11,10 +11,7 @@ export class StdioAudioRuntime extends NativeAudioRuntime {
             await this.transport.startSender(scope.attemptId, { source: { id: this.audio.devices.source, label: this.audio.devices.source }, sink: { id: this.audio.devices.sink, label: this.audio.devices.sink } });
         }
         else await this.transport.startReceiver(scope.attemptId);
-        const args = coreArguments({ platform: this.platform, component, devices: this.audio.devices, condition, peer, ports, directory: this.directory(scope) });
-        args.splice(args.indexOf("--device-id"), 2);
-        args.splice(args.indexOf("--control"), 2);
-        args[args.indexOf("--device-type") + 1] = "stdio";
+        const args = coreArguments({ deviceType: "stdio", component, condition, peer, ports, directory: this.directory(scope) });
         const record = await spawnCore(component, args, { spawnOptions: this.spawnOptions,
             onSpawn: core => this.transport.setCore(component, core),
             onFatal: error => this.onFailure(error)

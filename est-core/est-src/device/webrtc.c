@@ -239,7 +239,7 @@ gboolean audio_backend_prepare(AppContext* context, AudioBackend* output, Device
     GError* error = NULL;
     const char* description = sender ?
         "webrtcbin name=webrtc bundle-policy=max-bundle queue name=input ! rtpopusdepay ! opusdec ! audioconvert ! audioresample ! audio/x-raw,format=F32LE,rate=48000,channels=1 ! identity name=output" :
-        "audioconvert name=input ! audioresample ! audio/x-raw,format=S16LE,rate=48000,channels=1 ! opusenc name=encoder bitrate=128000 dtx=false frame-size=20 ! rtpopuspay name=payloader ! capsfilter name=rtpcaps webrtcbin name=webrtc bundle-policy=max-bundle";
+        "audioconvert name=input ! audioresample ! audio/x-raw,format=S16LE,rate=48000,channels=1 ! opusenc bitrate=128000 dtx=false frame-size=20 ! rtpopuspay name=payloader ! capsfilter name=rtpcaps webrtcbin name=webrtc bundle-policy=max-bundle";
     GstElement* bin = gst_parse_bin_from_description(description, FALSE, &error);
     if (!bin || error) {
         g_printerr("Error: Could not construct WebRTC backend: %s\n", error ? error->message : "unknown failure");
@@ -263,7 +263,6 @@ gboolean audio_backend_prepare(AppContext* context, AudioBackend* output, Device
         gboolean accepted = FALSE;g_signal_emit_by_name(backend->webrtc, "add-turn-server", options->turn_servers[i], &accepted);
         if (!accepted) {g_printerr("Error: Invalid TURN server configuration\n");release(backend);gst_object_unref(bin);return FALSE;}
     }
-    if (!sender) {GstElement* encoder = gst_bin_get_by_name(GST_BIN(bin), "encoder");g_object_set(encoder, "bitrate", options->opus_bitrate, NULL);gst_object_unref(encoder);}
     g_signal_connect(backend->webrtc, "on-ice-candidate", G_CALLBACK(candidate_received), backend);
     g_signal_connect(backend->webrtc, "notify::ice-gathering-state", G_CALLBACK(gathering_changed), backend);
     g_signal_connect(backend->webrtc, "notify::connection-state", G_CALLBACK(connection_changed), backend);

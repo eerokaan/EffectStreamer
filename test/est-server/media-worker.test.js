@@ -12,7 +12,7 @@ const { RemoteMediaAdapter } = require("../../est-server/src/media/RemoteMediaAd
 
 const executable = checkoutPaths().path('est-core','build','linux','est-core');
 const peerExecutable = path.join(path.dirname(executable), "webrtc-peer");
-function settings() { return { coreExecutable: executable, icePortRange: [46000, 46999], iceServers: [], playbackDrainMs: 10, startupTimeoutMs: 6000, stopTimeoutMs: 7000, jitterMs: 20, opusBitrate: 128000, rtpFrames: 128 }; }
+function settings() { return { coreExecutable: executable, icePortRange: [46000, 46999], iceServers: [], playbackDrainMs: 10, startupTimeoutMs: 6000, stopTimeoutMs: 7000, jitterMs: 20 }; }
 function scope(id) { return { sessionId: "session-" + id, attemptId: "attempt-" + id, participants: ["a-" + id, "b-" + id] }; }
 async function fixture(t, id, allocator = new PortAllocator([32000, 32999])) {
     const owner = scope(id), worker = new MediaWorker({ config: settings() });
@@ -53,13 +53,14 @@ test("two workers own four core roles each, private endpoints, and reject foreig
     assert.equal(a.worker.health().children.length, 4); assert.equal(b.worker.health().children.length, 4);
     const children = a.worker.health().children;
     const argument = (child, flag) => child.args[child.args.indexOf(flag) + 1];
-    const sender = children.find(child => child.participantId === "a-one" && child.connectionId === "uplink");
-    const ownReceiver = children.find(child => child.participantId === "a-one" && child.connectionId === "downlink");
-    const peerReceiver = children.find(child => child.participantId === "b-one" && child.connectionId === "downlink");
-    assert.equal(argument(sender, "--peer-port"), argument(peerReceiver, "--listen-port"));
-    assert.equal(argument(sender, "--echo-port"), argument(ownReceiver, "--echo-port"));
+    for (const sender of children.filter(child => child.connectionId === "uplink")) {
+        const ownReceiver = children.find(child => child.participantId === sender.participantId && child.connectionId === "downlink");
+        const peerReceiver = children.find(child => child.participantId !== sender.participantId && child.connectionId === "downlink");
+        assert.equal(argument(sender, "--peer-ip"), "127.0.0.1");
+        assert.equal(argument(sender, "--peer-port"), argument(peerReceiver, "--listen-port"));
+        assert.equal(argument(sender, "--echo-port"), argument(ownReceiver, "--echo-port"));
+    }
     assert.ok(children.every(child => argument(child, "--recording") === "none"));
-    assert.ok(children.filter(child => child.connectionId === "downlink").every(child => argument(child, "--bind-address") === "127.0.0.1"));
     const message = { sessionId: a.owner.sessionId, attemptId: a.owner.attemptId, generation: a.worker.generation, connectionId: "uplink", type: "ice", candidate: null, sdpMLineIndex: 0 };
     await assert.rejects(a.worker.signal("a-two", message), /participant|owner/);
     await assert.rejects(a.worker.signal("a-one", { ...message, generation: "old" }), /generation|stale/);

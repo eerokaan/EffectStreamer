@@ -7,7 +7,7 @@ EffectStreamer runs as standalone applications on Linux and Windows:
 - **Local-use:** One server and two native Electron clients, each with its bundled core.
 - **Remote-use:** One coordinator with bundled cores, plus an external HTTPS server for the browser frontend.
 
-Transfer the complete platform-matched distributions, not just their executables. Keep the coordinator's `core/` directory beside its executable. Use one coordinator per results directory.
+Transfer the complete platform-matched distributions, not just their executables. Keep the coordinator's `core/` directory beside its executable and upgrade them together: the worker and core must agree on how to start the private RTP listeners. Use one coordinator per results directory.
 
 ## The configuration files
 

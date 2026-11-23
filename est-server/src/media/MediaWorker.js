@@ -36,16 +36,16 @@ class MediaWorker extends EventEmitter {
             // Receivers bind first, so a port conflict never releases a sender.
             for (const connectionId of ["downlink", "uplink"]) for (let index = 0; index < 2; index++) {
                 const participantId = participants[index], sender = connectionId === "uplink";
-                const args = ["--mode", sender ? "sender" : "receiver", "--device-type", "webrtc", "--control", "ndjson", "--recording", "none",
+                const args = ["--mode", sender ? "sender" : "receiver", "--device-type", "webrtc", "--api", "ndjson", "--recording", "none",
                     "--echo-port", String(endpoints[index * 3 + 1]), "--record-port", String(endpoints[index * 3 + 2]),
                     "--ice-min-port", String(this.config.icePortRange[0]), "--ice-max-port", String(this.config.icePortRange[1]),
-                    "--webrtc-jitter-ms", String(this.config.jitterMs), "--opus-bitrate", String(this.config.opusBitrate), ...iceArguments(ice || [])];
+                    "--webrtc-jitter-ms", String(this.config.jitterMs), ...iceArguments(ice || [])];
                 if (sender) {
-                    args.push("--peerip", "127.0.0.1", "--peer-port", String(endpoints[(1 - index) * 3]), "--rtp-frames", String(this.config.rtpFrames));
+                    args.push("--peer-ip", "127.0.0.1", "--peer-port", String(endpoints[(1 - index) * 3]));
                     for (const [key, flag] of Object.entries({ nativeDelay: "native-delay", echoDelay: "echo-delay", packetlossType: "packetloss-type", packetlossRatio: "packetloss-ratio", packetlossSeed: "packetloss-seed", packetlossBurstModel: "packetloss-burst-model", packetlossBurstRatio: "packetloss-burst-ratio" })) if (condition[key] != null) args.push("--" + flag, String(condition[key]));
                 }
                 else {
-                    args.push("--bind-address", "127.0.0.1", "--listen-port", String(endpoints[index * 3]));
+                    args.push("--listen-port", String(endpoints[index * 3]));
                     for (const [key, flag] of [["nativeGain", "native-gain"], ["echoGain", "echo-gain"]]) if (condition[key] != null) args.push("--" + flag, String(condition[key]));
                 }
                 const core = await startCore({ executable: this.config.coreExecutable, args, env: this.env, timeoutMs: this.config.startupTimeoutMs });

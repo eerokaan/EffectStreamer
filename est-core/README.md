@@ -8,78 +8,162 @@ The following impairment arguments are supported:
 
 | Impairment          | CLI Option                 | Mode     | Default Value | Valid Values               | Notes                                                              |
 | ------------------- | -------------------------- | -------- | ------------- | -------------------------- | ------------------------------------------------------------------ |
-| Native (End-to-End) | `--native-delay`           | Sender   | `0`           | `0` to `INT_MAX`           | Exact additional native-branch queue delay in milliseconds.        |
-| Native (End-to-End) | `--native-gain`            | Receiver | `1.0`         | `0.0` to `1.0`             | `0.0` is 0% gain and `1.0` is 100% gain.                           |
-| Echo                | `--echo-delay`             | Sender   | `0`           | `0` to `INT_MAX`           | Exact additional echo-branch queue delay in milliseconds.          |
-| Echo                | `--echo-gain`              | Receiver | `0.0`         | `0.0` to `1.0`             | `0.0` is muted and `1.0` is 100% gain.                             |
-| Packet Loss         | `--packetloss-type`        | Sender   | `none`        | `none`, `random`, `bursty` | Loss pattern type.                                                 |
-| Packet Loss         | `--packetloss-ratio`       | Sender   | `0.0`         | `0.0` to `1.0`             | Values above `0.0` require `random` or `bursty` loss.              |
-| Packet Loss         | `--packetloss-seed`        | Sender   | `0`           | `0` to `G_MAXUINT`         | `0` chooses a random seed per stream.                              |
-| Packet Loss         | `--packetloss-burst-model` | Sender   | `g107-markov` | `g107-markov`              | ITU-T G.107 two-state Markov model.                                |
-| Packet Loss         | `--packetloss-burst-ratio` | Sender   | `1.0`         | `1.0` to `8.0`             | ITU-T G.107 `BurstR` value.                                        |
+| Native (End-to-End) | `--native-delay`           | Sender   | `0`           | `0` to `INT_MAX`           | Exact additional native-branch queue delay in milliseconds         |
+| Native (End-to-End) | `--native-gain`            | Receiver | `1.0`         | `0.0` to `1.0`             | `0.0` is 0% gain and `1.0` is 100% gain                            |
+| Echo                | `--echo-delay`             | Sender   | `0`           | `0` to `INT_MAX`           | Exact additional echo-branch queue delay in milliseconds           |
+| Echo                | `--echo-gain`              | Receiver | `0.0`         | `0.0` to `1.0`             | `0.0` is muted and `1.0` is 100% gain                              |
+| Packet Loss         | `--packetloss-type`        | Sender   | `none`        | `none`, `random`, `bursty` | Loss pattern type                                                  |
+| Packet Loss         | `--packetloss-ratio`       | Sender   | `0.0`         | `0.0` to `1.0`             | Values above `0.0` require `random` or `bursty` loss               |
+| Packet Loss         | `--packetloss-seed`        | Sender   | `0`           | `0` to `G_MAXUINT`         | `0` chooses a random seed per stream                               |
+| Packet Loss         | `--packetloss-burst-model` | Sender   | `g107-markov` | `g107-markov`              | ITU-T G.107 two-state Markov model                                 |
+| Packet Loss         | `--packetloss-burst-ratio` | Sender   | `1.0`         | `1.0` to `8.0`             | ITU-T G.107 `BurstR` value                                         |
 
 ## Usage
 
+The examples use the Linux executable `./est-core`. On Windows, use `.\est-core.exe`. For native audio devices, select `alsa` on Linux or `wasapi2` on Windows. Use `--help` to see all command-line options.
+
+In the command syntax below, `[brackets]` mark optional arguments. Arguments outside brackets are required. Replace `<placeholders>` with your values and omit the brackets when typing a command.
+
+### Streaming with est-core
+
+Each participant has a sender for their microphone and a receiver for their headphones. Participant A's sender sends speech to B's receiver; B's sender sends speech to A's receiver. In a standalone lab-use conversation, start both senders before starting either receiver. In a remote-use experiment, `est-server` starts all four `est-core` instances on the server and connects them to the participants' browsers.
+
+Both commands require an explicit `--api` choice. For a native audio device (`alsa` on Linux or `wasapi2` on Windows), use `none` to run standalone or `ndjson` when a host application controls `est-core`. Use `--api none` with `stdio` because the pipes carry audio. Use `--api ndjson` with `webrtc` so the signaling host can exchange connection messages with `est-core`.
+
+**Sender commands:**
+
+```text
+./est-core --mode sender --api <none|ndjson> --device-type <alsa|wasapi2|stdio|webrtc>
+           --recording <none|wav> --peer-ip <peer-ip> [--device-id <input-id>]
+           [--native-delay <ms>] [--echo-delay <ms>]
+           [--packetloss-type <none|random|bursty>] [--packetloss-ratio <0.0–1.0>]
+           [--packetloss-seed <seed>] [--packetloss-burst-model <g107-markov>]
+           [--packetloss-burst-ratio <1.0–8.0>]
+           [--peer-port <port>] [--echo-port <port>] [--record-port <port>]
 ```
-Sender mode:
-./est-core \
-    --mode sender --device-type <alsa|wasapi2|stdio> [--device-id <DEVICE-ID>] \
-    --peerip <IP-ADDRESS> [--native-delay <MS>] [--echo-delay <MS>] \
-    [--packetloss-type <none|random|bursty>] [--packetloss-ratio <0.0-1.0>] \
-    [--packetloss-seed <INT>] [--packetloss-burst-model <g107-markov>] \
-    [--packetloss-burst-ratio <1.0-8.0>] [--help]
 
-Receiver mode:
-./est-core \
-    --mode receiver --device-type <alsa|wasapi2|stdio> [--device-id <DEVICE-ID>] \
-    [--native-gain <GAIN>] [--echo-gain <GAIN>] [--help]
+**Receiver commands:**
+
+```text
+./est-core --mode receiver --api <none|ndjson> --device-type <alsa|wasapi2|stdio|webrtc>
+           --recording <none|wav> [--device-id <output-id>]
+           [--native-gain <0.0–1.0>] [--echo-gain <0.0–1.0>]
+           [--recording-dir <directory>]
+           [--listen-port <port>] [--echo-port <port>] [--record-port <port>]
 ```
 
-`--mode` and `--device-type` are required. Linux accepts `alsa`, `stdio` and `webrtc`; Windows accepts `wasapi2`, `stdio` and `webrtc`. `--device-id` is optional for host backends and invalid for `stdio`/`webrtc`. If a host device ID is omitted, the first matching source in sender mode or sink in receiver mode is selected; use explicit `default` for the backend default route. Device IDs are backend identifiers such as ALSA `hw:0,1` or a WASAPI2 endpoint ID, not display labels.
+With `--device-type webrtc`, either command can also take the following browser connection options. Supply both ICE port limits together or omit both:
 
-Each peer runs one sender and one receiver. Start both senders before the receivers so the receiver streams are available when playback and recording begin. The sender applies native delay, echo delay, and peer-branch packet loss. The receiver applies native and echo gain and records `microphone.wav` and `headphones.wav` under `~/effectstreamer`.
+```text
+[--ice-min-port <first> --ice-max-port <last>] [--webrtc-jitter-ms <ms>]
+[--stun-server <url>] [--turn-server <url>]
+```
 
-Recordings are mono, 48 kHz, signed 16-bit little-endian PCM WAV. Set `--recording-dir <directory>` on the receiver to choose their destination. Set `--recording none` on both roles to omit recording and the recording-only RTP branch. The default is `--recording wav`; managed applications use a unique directory per attempt.
-
-Standalone RTP ports retain their defaults: sender `--peer-port 9004`, receiver `--listen-port 9004`, and both roles `--echo-port 9005 --record-port 9006`. Receivers additionally accept `--bind-address` (default `0.0.0.0`) and refuse port sharing. Assign unique port sets when running multiple participants on one machine, and keep server-hosted internal RTP on loopback/private interfaces.
-
-### Native device setup utilities
+**Lab-use example:** Suppose participant B's receiver has the address `192.168.1.20`. These are participant A's commands, each run in a separate terminal:
 
 ```bash
-./est-core --list-devices --device-type alsa
-./est-core --mode test-input --device-type alsa --device-id default --test-duration-ms 1000
-./est-core --mode test-output --device-type alsa --device-id default --test-file /path/to/P501.wav
+# A's sender: Send microphone audio to B's receiver
+./est-core --mode sender --api none --device-type alsa --recording wav --peer-ip 192.168.1.20
+
+# A's receiver: Play B's speech and save A's recordings
+./est-core --mode receiver --api none --device-type alsa --recording wav
 ```
 
-Use `wasapi2` on Windows. Discovery emits JSON `{inputs,outputs}` with backend-native IDs, labels and default indicators, including devices hidden by desktop audio services. The explicit `default` choice uses the ALSA `default` route or the WASAPI2 system default; on ALSA this is not a promise that the first hardware device is the OS default. Availability is checked by opening the route. Omitted experiment device IDs retain first-matching-native-device discovery.
+For participant B, use A's receiver address as `--peer-ip`.
 
-Input checks emit finite JSON access/peak feedback without audible monitoring or recording. Output checks decode the selected WAV through the same native sink as the experiment. Checks release their devices before exiting; a failed open emits `{ok:false,error:...}` and a nonzero exit code. Successful playback still requires the participant to confirm that they heard the sample.
+**Remote-use example:** The following illustrates the arguments `est-server` supplies for participant A. Here B's receiver listens on `40003`, A's receiver listens on `40000`, and both browsers connect over the separate ICE range `50000–59999`. The server assigns the internal ports and handles WebRTC signaling; running these commands alone does not connect a browser.
 
-For ALSA device IDs, use `arecord -l` for sources and `aplay -l` for sinks. For example, card 0, device 1 maps to `hw:0,1`. WASAPI2 endpoint IDs can normally be omitted and auto-detected.
+```bash
+# A's sender: Receive A's browser microphone and forward it to B's receiver
+./est-core --mode sender --api ndjson --device-type webrtc --recording none \
+    --peer-ip 127.0.0.1 --peer-port 40003 --echo-port 40001 --record-port 40002 \
+    --ice-min-port 50000 --ice-max-port 59999
 
-Managed native hosts can add `--control ndjson`. Standard input/output then contain only version-1 NDJSON requests/replies/events; diagnostic logs remain on stderr. `--control none` is the standalone default. Never enable NDJSON with `--device-type stdio`, which retains raw F32LE PCM pipes.
+# A's receiver: Send A's playback mix to A's browser
+./est-core --mode receiver --api ndjson --device-type webrtc --recording none \
+    --listen-port 40000 --echo-port 40001 --record-port 40002 \
+    --ice-min-port 50000 --ice-max-port 59999
+```
 
-After the `control-ready` event, send `{ "version": 1, "type": "request", "id": "start-1", "command": "audio.start", "payload": {} }`. `audio.stop` or `shutdown` requests EOS and a bounded graceful exit; stdin EOF has the same stop behavior. Wait for `recording-finalized` and successful process exit before collecting native recordings. `media-ready` indicates an observed media buffer, not merely control readiness or a start acknowledgement. The shared Node host is `@effectstreamer/common/core-process`.
+**Devices and recording parameters:**
+
+| CLI option        | Mode     | Default               | Notes                                                   |
+| ----------------- | -------- | --------------------- | ------------------------------------------------------- |
+| `--device-type`   | Both     | Required              | `alsa`, `wasapi2`, `stdio`, or `webrtc`                 |
+| `--device-id`     | Both     | First matching device | Native audio only: Sender input or receiver output      |
+| `--api`           | Both     | Required              | `none` or `ndjson`, depending on the device type        |
+| `--recording`     | Both     | Required              | `wav` or `none`; Use `none` for browser recording       |
+| `--recording-dir` | Receiver | `~/effectstreamer`    | Allows using separate directories for each run          |
+
+Use `--device-id default` to select the default audio device explicitly. Omit `--device-id` when using `stdio` with an external audio host or [WebRTC with a signaling host](#webrtc-backend).
+
+With `--recording wav`, each receiver saves two mono, 48 kHz, signed 16-bit PCM WAV files: `microphone.wav` contains the participant's own microphone, and `headphones.wav` contains their playback mix, including any configured echo. In remote experiments, `est-server` passes `--recording none` to both roles because each browser records and uploads those two tracks instead.
+
+**Networking parameters:**
+
+| CLI option       | Mode     | Default   | Notes                                                       |
+| ---------------- | -------- | --------- | ----------------------------------------------------------- |
+| `--peer-ip`      | Sender   | Required  | IP address of the conversation partner's receiver           |
+| `--peer-port`    | Sender   | `9004`    | Match the partner's `--listen-port`                         |
+| `--listen-port`  | Receiver | `9004`    | Port for incoming speech from the partner                   |
+| `--echo-port`    | Both     | `9005`    | Match this port within each participant's pair for echo     |
+| `--record-port`  | Both     | `9006`    | Match this port within the pair for microphone recording    |
+
+For lab-use (`alsa`, `wasapi2`, or `stdio`), the receiver accepts peer speech on all IPv4 interfaces so the partner can connect over the LAN. For remote-use (`webrtc`), all est-core instances run on one server and exchange peer speech over loopback (`127.0.0.1`). Echo and microphone recording use loopback in both setups.
+
+### WebRTC within est-core
+
+In a remote experiment, participants open the study in their browser and use their own microphone and headphones. The server needs no audio devices. For each participant, `est-server` starts `est-core` with `--device-type webrtc --api ndjson` and connects it to the browser. The sender takes speech from the participant’s microphone; the receiver sends the conversation audio back to their headphones.
+
+**WebRTC parameters:**
+
+| CLI option           | Mode     | Default   | Notes                                                     |
+| -------------------- | -------- | --------- | --------------------------------------------------------- |
+| `--ice-min-port`     | Both     | Automatic | First UDP port available for the browser connection       |
+| `--ice-max-port`     | Both     | Automatic | Last UDP port; Must be at least the minimum               |
+| `--webrtc-jitter-ms` | Both     | `20` ms   | Buffer for variation in packet arrival times (0–2000ms)   |
+| `--stun-server`      | Both     | None      | Discover a reachable address; Use `stun://host:port`      |
+| `--turn-server`      | Both     | None      | Relay media when needed; Repeat for up to eight servers   |
+
+For a managed remote experiment, set the browser connection ports and STUN/TURN services in the [server’s remote configuration](../est-server/README.md#remote-config). The [networking guide](../deployment/README.md#networking) lists which ports browsers need to reach and which should stay private.
+
+### Diagnosing with est-core
+
+List the devices first. Then speak during the microphone check and listen during the playback check. Neither check requires a conversation partner.
+
+```text
+List devices:      ./est-core --list-devices --device-type <alsa|wasapi2>
+Check microphone:  ./est-core --mode test-input --device-type <alsa|wasapi2> --test-duration <ms> [--device-id <input-id>]
+Check playback:    ./est-core --mode test-output --device-type <alsa|wasapi2> --test-file <path.wav> [--device-id <output-id>]
+```
+
+**Diagnosing parameters:**
+
+| CLI option        | Default               | Notes                                                 |
+| ----------------- | --------------------- | ----------------------------------------------------- |
+| `--list-devices`  | n/a                   | Show input and output IDs                             |
+| `--mode`          | Required              | Choose `test-input` or `test-output`                  |
+| `--device-type`   | Required              | Use `alsa` on Linux or `wasapi2` on Windows           |
+| `--device-id`     | First matching device | Choose an ID from `inputs` or `outputs`               |
+| `--test-duration` | Required              | Set the test duration (1–10000ms)                     |
+| `--test-file`     | Required              | Choose an existing WAV file (Quote paths with spaces) |
+
+The microphone check reports the peak level without recording or playing back your voice. For the playback check, confirm you hear the sample through the intended headphones or speakers.
+
+**Examples:**
+
+```bash
+# List microphone and playback device IDs
+./est-core --list-devices --device-type alsa
+
+# Check the default microphone for one second
+./est-core --mode test-input --device-type alsa --device-id default --test-duration 1000
+
+# Check the default output. Replace sample.wav with a WAV file you can recognize
+./est-core --mode test-output --device-type alsa --device-id default --test-file "sample.wav"
+```
 
 ## Compilation
-
-### WebRTC backend
-
-`--device-type webrtc --control ndjson` runs without a local audio device on Linux or Windows. A sender receives a single Opus microphone uplink; a receiver encodes its existing playback mix as one Opus downlink. A signaling host must pass an offer with `webrtc.offer` (`{type:"offer",sdp}`), apply the returned `{type:"answer",sdp}`, and exchange `ice-candidate` events and `webrtc.ice` requests (`{candidate,sdpMLineIndex:0}`). A null candidate signals end-of-candidates, including before the remote description is applied. Each process accepts one connection/offer; recreate it for another attempt.
-
-Preparation emits `control-ready` without waiting for packets. Observe separate `connection-state` and `media-ready` events before starting a conversation with `audio.start`. Stop with `audio.stop`/`shutdown`; audio branches drain without injecting EOS into the encrypted ICE transport. In remote deployments use `--recording none` on both roles: participant browsers own the two WAV recordings. Raw stdio never carries signaling JSON.
-
-`control-ready` follows nonblocking pipeline startup and local UDP binding, not successful ICE negotiation. A prepared WebRTC sender additionally accepts `audio.prime`: it opens the sender gate with microphone content muted in-core so both directions can be checked with silence. `audio.start` then unmutes it; priming cannot be re-entered once started. These silent preparation packets are outside the rated interaction and do not constitute microphone recording.
-
-Optional settings are `--ice-min-port <first> --ice-max-port <last>`, `--webrtc-jitter-ms` (default 20), `--opus-bitrate` (default 128000), `--stun-server stun://host:port`, and up to eight `--turn-server turn[s]://user:password@host:port` arguments. Use GStreamer-compatible URL escaping for TURN credentials. These are transport settings, not measured end-to-end latency promises. ICE discovers interfaces normally; it is not pinned to localhost. Keep private RTP endpoints separate from the public ICE range.
-
-The internal RTP/L16 sender targets 128 mono frames per packet (`--rtp-frames`, 1–480), independent of incoming WebRTC/stdio block sizes. Packet loss is applied on the internal peer branch, not on public SRTP. Partial blocks at EOS or a source discontinuity are retained, so those packets can be shorter. Validate native hardware framing for the study before comparing packet-loss results.
-
-The build additionally links GStreamer SDP/WebRTC and needs matching Opus, RTP, libnice, DTLS and SRTP runtime plugins. For source SDKs referencing host metadata such as Linux libdrm, supply `EST_PKG_CONFIG_EXTRA_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig` if that dependency is already installed. Do not point Windows cross-compilation at Linux metadata. Integration tests and their separate native peer builder live under [`test/`](../test/README.md).
-
-Use `est-server` for public admission/ownership/TLS/TURN. A bare core binary cannot negotiate a browser without a signaling host.
-
-`build_scripts/stage-runtime.cjs` packages a source core and matching SDK shared libraries, required plugins, scanner and an explicitly supplied custom `EST_NETSIM_PLUGIN` into a new directory; it refuses to overwrite resources. See [deployment/README.md](../deployment/README.md) for inputs, matching Linux/Windows layouts, license obligations and packaged acceptance.
 
 As the EffectStreamer Core uses GStreamer internally, the following paragraphs will lay out how to compile GStreamer and other prerequisites, as well as compiling and running EffectStreamer Core itself.
 
@@ -153,7 +237,7 @@ The EffectStreamer NetSim plugin is being discovered and loaded in by GStreamer 
 
 However, make sure the `estnetsim` plugin `.so` and `.dll` artifacts were built against the same GStreamer SDK version and target architecture as `est-core`.
 
-Build the target core before running the Node runtime assembler with the matching `SDK` and `EST_NETSIM_PLUGIN`; see [deployment/README.md](../deployment/README.md). The assembler uses the managed build output for the target, copies directly into a **new final** core-resource directory, refuses existing destinations, and records input hashes. A failed copy may leave partial resources; inspect/remove only that failed output or choose another new destination before retrying. Node is needed for packaging, not for the C-only build.
+Build the target core before running the Node runtime assembler with the matching `SDK` and `EST_NETSIM_PLUGIN`; see [deployment/README.md](../deployment/README.md). The assembler uses the managed build output for the target, copies directly into a new final core-resource directory, refuses existing destinations, and records input hashes. A failed copy may leave partial resources; inspect/remove only that failed output or choose another new destination before retrying. Node is needed for packaging, not for the C-only build.
 
 ### Step 5) Run EffectStreamer Core
 

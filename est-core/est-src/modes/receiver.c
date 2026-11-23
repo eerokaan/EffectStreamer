@@ -234,12 +234,13 @@ int run_receiver(ReceiverParams* params) {
     );
     // clang-format on
 
-    g_object_set(G_OBJECT(udpsrc1), "port", params->listen_port, "address", params->bind_address, "reuse", FALSE, "caps", caps_rtp, NULL);
+    const char* peer_listen_address = params->device_type == DEVICE_TYPE_WEBRTC ? "127.0.0.1" : "0.0.0.0";
+    g_object_set(G_OBJECT(udpsrc1), "port", params->listen_port, "address", peer_listen_address, "reuse", FALSE, "caps", caps_rtp, NULL);
     g_object_set(G_OBJECT(rtpjitterbuffer1), "latency", 5, "drop-on-latency", TRUE, NULL);
     g_object_set(G_OBJECT(capsfilter1), "caps", caps_audio, NULL);
     g_object_set(G_OBJECT(volume1), "volume", params->nativegain, NULL);
 
-    g_object_set(G_OBJECT(udpsrc2), "port", params->echo_port, "address", params->bind_address, "reuse", FALSE, "caps", caps_rtp, NULL);
+    g_object_set(G_OBJECT(udpsrc2), "port", params->echo_port, "address", "127.0.0.1", "reuse", FALSE, "caps", caps_rtp, NULL);
     g_object_set(G_OBJECT(rtpjitterbuffer2), "latency", 5, "drop-on-latency", TRUE, NULL);
     g_object_set(G_OBJECT(capsfilter2), "caps", caps_audio, NULL);
     g_object_set(G_OBJECT(volume2), "volume", params->echogain, NULL);
@@ -271,7 +272,7 @@ int run_receiver(ReceiverParams* params) {
         g_printerr("Error: Failed to link the speaker output chain.\n");
         goto cleanup;
     }
-    if (params->recording && !wav_recording_add(context.pipeline, tee, params->recording_dir, params->bind_address, params->record_port)) {
+    if (params->recording && !wav_recording_add(context.pipeline, tee, params->recording_dir, params->record_port)) {
         goto cleanup;
     }
     // clang-format on

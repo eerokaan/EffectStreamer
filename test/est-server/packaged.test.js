@@ -24,7 +24,7 @@ test('SEA worker starts four bundled cores with loss enabled and no external Nod
     await message(child,value=>value.event==='worker-ready');
     let sequence=0;
     const request=async(method,payload,config)=>{const id=String(++sequence),pending=message(child,value=>value.id===id);child.send({id,method,payload,config});const result=await pending;assert.equal(result.ok,true,result.error+' '+stderr);return result.result;};
-    const config={coreExecutable:path.join(path.dirname(executable),'core','est-core'),icePortRange:[48000,48499],iceServers:[],startupTimeoutMs:15000,stopTimeoutMs:7000,jitterMs:20,opusBitrate:128000,rtpFrames:128};
+    const config={coreExecutable:path.join(path.dirname(executable),'core','est-core'),icePortRange:[48000,48499],iceServers:[],startupTimeoutMs:15000,stopTimeoutMs:7000,jitterMs:20};
     await request('prepare',{sessionId:'packaged-pair',attemptId:'packaged-attempt',participants:['packaged-a','packaged-b'],condition:{packetlossType:'random',packetlossRatio:0.1,packetlossSeed:12},endpoints:[36300,36301,36302,36303,36304,36305]},config);
     const health=await request('health');assert.equal(health.children.length,4);const pids=health.children.map(child=>child.pid);
     await request('stop');assert.equal((await request('health')).children.length,0);
@@ -35,7 +35,7 @@ test('staged Linux native utilities reopen ALSA null and decode both external P.
     const root=checkoutPaths().temporaryDirectory('est-server','est-staged-native-');t.after(()=>fs.rm(root,{recursive:true,force:true}));
     const base=path.dirname(path.resolve(packaged)),executable=path.join(base,'core','est-core'),env=coreEnvironment({executable,env:cleanEnv(root)});
     for(const args of [
-        ['--mode','test-input','--device-type','alsa','--device-id','null','--test-duration-ms','50'],
+        ['--mode','test-input','--device-type','alsa','--device-id','null','--test-duration','50'],
         ...['german','english'].map(language=>['--mode','test-output','--device-type','alsa','--device-id','null','--test-file',path.resolve(__dirname,`../../est-gui/src/shared/public/audio/P501_C_${language}_f1_FB_48k.wav`)])
     ]) {const result=spawnSync(executable,args,{env,cwd:root,encoding:'utf8',timeout:10000});assert.equal(result.status,0,result.stderr);assert.equal(JSON.parse(result.stdout).ok,true);}
 });

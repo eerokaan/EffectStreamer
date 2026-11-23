@@ -59,7 +59,6 @@ typedef struct {
     int ice_min_port;
     int ice_max_port;
     int jitter_ms;
-    int opus_bitrate;
     const char* stun_server;
     const char* turn_servers[8];
     guint turn_count;
@@ -74,14 +73,13 @@ typedef struct {
 typedef struct {
     DeviceType device_type;
     const char* device_id;
-    const char* peerip;
+    const char* peer_ip;
     gboolean managed;
     gboolean recording;
     const char* recording_dir;
     int peer_port;
     int echo_port;
     int record_port;
-    int rtp_frames;
     int nativedelay;
     int echodelay;
     const char* packetloss_type;
@@ -104,7 +102,6 @@ typedef struct {
     int listen_port;
     int echo_port;
     int record_port;
-    const char* bind_address;
     WebRtcOptions webrtc;
 } ReceiverParams;
 

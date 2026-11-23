@@ -15,13 +15,14 @@ function backend(platform) {
     if (platform === "win32") return "wasapi2";
     throw new Error("Native audio requires Linux or Windows");
 }
-export function coreArguments({ platform, component, devices, condition = {}, peer, ports = {}, directory }) {
+export function coreArguments({ platform, deviceType = backend(platform), component, devices, condition = {}, peer, ports = {}, directory }) {
     if (!["sender", "receiver"].includes(component)) throw new Error("Invalid native component");
-    const args = ["--mode", component, "--device-type", backend(platform), "--device-id", component === "sender" ? devices.source : devices.sink,
-        "--control", "ndjson", "--recording", "wav", "--recording-dir", directory,
+    const args = ["--mode", component, "--device-type", deviceType, "--api", deviceType === "stdio" ? "none" : "ndjson",
+        "--recording", "wav", "--recording-dir", directory,
         "--echo-port", String(ports.echo ?? 9005), "--record-port", String(ports.record ?? 9006)];
+    if (deviceType !== "stdio") args.push("--device-id", component === "sender" ? devices.source : devices.sink);
     if (component === "sender") {
-        args.push("--peerip", peer.ipAddress, "--peer-port", String(peer.port ?? 9004));
+        args.push("--peer-ip", peer.ipAddress, "--peer-port", String(peer.port ?? 9004));
         const options = { nativeDelay: "native-delay", echoDelay: "echo-delay", packetlossType: "packetloss-type", packetlossRatio: "packetloss-ratio", packetlossSeed: "packetloss-seed", packetlossBurstModel: "packetloss-burst-model", packetlossBurstRatio: "packetloss-burst-ratio" };
         for (const [key, option] of Object.entries(options)) if (condition[key] != null) args.push("--" + option, String(condition[key]));
     }
@@ -68,7 +69,7 @@ export class NativeAudioRuntime {
     }
     async testDevices({ sourceId, sinkId }) {
         if (this.current) throw new Error("Cannot change devices during an active attempt");
-        const input = await this.runUtility(["--mode", "test-input", "--device-type", backend(this.platform), "--device-id", sourceId, "--test-duration-ms", "1000"]);
+        const input = await this.runUtility(["--mode", "test-input", "--device-type", backend(this.platform), "--device-id", sourceId, "--test-duration", "1000"]);
         if (!input.ok || !input.inputUsable) throw new Error(input.error || "Input check failed");
         const output = await this.runUtility(["--mode", "test-output", "--device-type", backend(this.platform), "--device-id", sinkId, "--test-file", this.setupSample]);
         if (!output.ok) throw new Error(output.error || "Playback check failed");

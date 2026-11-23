@@ -16,12 +16,22 @@ test('native discovery produces machine-readable default input and output choice
 test('utility modes reject browser/stdio routes and missing test files before playback',()=>{
     assert.match(runCli(['--list-devices','--device-type','stdio']).stderr,/native backend/);
     assert.match(runCli(['--mode','test-output','--device-type','alsa','--test-file','/missing/P501.wav']).stderr,/test-file/);
-    assert.match(runCli(['--mode','test-input','--device-type','stdio']).stderr,/native backend/);
-    assert.match(runCli(['--mode','test-input','--device-type','alsa','--test-duration-ms','0']).stderr,/test-duration/);
+    assert.match(runCli(['--mode','test-input','--device-type','stdio','--test-duration','50']).stderr,/native backend/);
+});
+test('input checks require an explicit duration in milliseconds',()=>{
+    const input=['--mode','test-input','--device-type','alsa','--device-id','null'];
+    const missing=runCli(input);
+    assert.equal(missing.status,1,missing.stderr);
+    assert.match(missing.stderr,/--test-duration\b.*required|requires --test-duration\b/);
+    for(const value of ['0','10001']) {
+        const result=runCli([...input,'--test-duration',value]);
+        assert.equal(result.status,1,result.stderr);
+        assert.match(result.stderr,/--test-duration\b.*1.*10000/);
+    }
 });
 test('finite native input checks release the endpoint for another check',()=>{
     for(let i=0;i<2;i++) {
-        const result=runCli(['--mode','test-input','--device-type','alsa','--device-id','null','--test-duration-ms','50']);
+        const result=runCli(['--mode','test-input','--device-type','alsa','--device-id','null','--test-duration','50']);
         assert.equal(result.status,0,result.stderr);
         const resultJson=JSON.parse(result.stdout);
         assert.equal(resultJson.ok,true);assert.equal(resultJson.inputUsable,true);
@@ -39,7 +49,7 @@ test('output check decodes a real PCM WAV through the native sink',t=>{
     assert.equal(result.status,0,result.stderr);assert.equal(JSON.parse(result.stdout).ok,true);
 });
 test('invalid/unplugged native devices return a structured failure',()=>{
-    const result=runCli(['--mode','test-input','--device-type','alsa','--device-id','hw:99,99','--test-duration-ms','50']);
+    const result=runCli(['--mode','test-input','--device-type','alsa','--device-id','hw:99,99','--test-duration','50']);
     assert.equal(result.status,1);assert.equal(JSON.parse(result.stdout).ok,false);
 });
 test('native enumeration includes a known hardware route even when desktop audio hides ALSA', {skip:!process.env.EST_EXPECT_NATIVE_DEVICE},()=>{
