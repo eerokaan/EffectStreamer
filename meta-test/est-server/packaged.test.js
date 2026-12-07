@@ -43,7 +43,7 @@ test('SEA coordinator serves API and Socket.IO and returns 404 for frontend rout
     const root=checkoutPaths().temporaryDirectory('est-server','est-sea-server-');t.after(()=>fs.rm(root,{recursive:true,force:true}));
     const listener=net.createServer();listener.listen(0,'127.0.0.1');await once(listener,'listening');const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
     const raw=remoteConfig();delete raw.remote;raw.server={...raw.server,ipAddress:'127.0.0.1',port};raw.sessions.general.language='en';
-    raw.prolific={enabled:true,studyId:'sea-study',completionCodes:{completed:'DONE',technicalFailure:'TECH',partnerLeft:'LEFT',waitingTimeout:'WAIT'},secureUrls:true,externalStudyUrl:'https://study.example.org/',workspaceId:'sea-workspace'};
+    raw.prolific={enabled:true,studyId:'sea-study',completionCodes:{completed:'DONE',technicalFailure:'TECH',partnerLeft:'LEFT',waitingTimeout:'WAIT'},secureUrls:true,externalStudyUrl:'https://study.example.com/',workspaceId:'sea-workspace'};
     const home=path.join(root,'home'),directory=path.join(home,'effectstreamer');await fs.mkdir(directory,{recursive:true});
     await fs.writeFile(path.join(directory,'est-server.config.json'),JSON.stringify(raw));
     const child=spawn(path.resolve(packaged),[],{cwd:root,env:{...cleanEnv(home),EST_SERVER_TYPE:'server'},stdio:['ignore','pipe','pipe']});t.after(()=>reap(child));let stderr='',stdout='';child.stderr.on('data',bytes=>stderr+=bytes);

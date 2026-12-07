@@ -75,7 +75,7 @@ If you're running a `remote-use`-based study, prepare two things before inviting
 2. **The Prolific study:** Set `prolific.studyId` and enter the four completion codes from Prolific under `prolific.completionCodes`: `completed`, `technicalFailure`, `partnerLeft`, and `waitingTimeout`. Use your own hostname in the study link below. If you use Prolific's secure links, also set `secureUrls`, the exact `externalStudyUrl`, `workspaceId`, and if applicable, `organisationId`. Manage payments in Prolific.
 
 ```text
-https://study.example.org/?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}
+https://study.example.com/?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}
 ```
 
 ## Usage

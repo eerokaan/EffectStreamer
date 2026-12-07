@@ -21,7 +21,7 @@
             "waitingTimeout": "REPLACE_WAITING"
         },
         "secureUrls": false,
-        "externalStudyUrl": "https://study.example.org/",
+        "externalStudyUrl": "https://study.example.com/",
         "workspaceId": "",
         "organisationId": null
     },

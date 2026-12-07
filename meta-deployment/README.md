@@ -7,8 +7,6 @@ EffectStreamer runs as standalone applications on Linux and Windows:
 - **Local-use:** One `est-server` and two `est-gui` clients, each with its bundled `est-core`
 - **Remote-use:** One `est-server` with an adjacent `est-core` executable, plus an external HTTPS webserver for the `est-gui` browser frontend
 
-The **deployment machine** is the computer where you install and run `est-server`.
-
 ## Configuration files
 
 For local-use experiments, configure `est-server` and both `est-gui` desktop clients. For remote-use experiments, configure only `est-server`; participants join through a browser and do not need an `est-gui` configuration file.
@@ -41,10 +39,10 @@ In the table below, `$est_core_files` is the directory containing the prepared `
 
 For either target, copy the contents of the fresh bundle directory, preserving relative paths. This includes the plugin scanner and `libestnetsim.so` (Linux) or `libestnetsim.dll` (Windows).
 
-Install the matching [configuration files](#configuration-files) under the running account's home directory. For a remote-use study with Ubuntu on the deployment machine, install `rsync` on both the build machine and the deployment machine. After running `bundle.sh` for Linux, run the commands below from the build checkout root. Replace `study@deployment-machine.com` with the SSH login for the account that will run `est-server`:
+Install the matching [configuration files](#configuration-files) under the running account's home directory. For a remote-use study with Ubuntu on the deployment machine, install `rsync` on both the build machine and the deployment machine. After running `bundle.sh` for Linux, run the commands below from the build checkout root. Replace `user@study.example.com` with the SSH login for the account that will run `est-server`:
 
 ```bash
-deployment_machine=study@deployment-machine.com
+deployment_machine=user@study.example.com
 est_core_files=est-gui/build/runtime
 
 ssh "$deployment_machine" 'mkdir -p "$HOME/est-server/est-core" "$HOME/effectstreamer"'
