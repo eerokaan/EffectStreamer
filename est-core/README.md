@@ -1,8 +1,8 @@
-# EffectStreamer Core
+# est-core
 
 ## Introduction
 
-EffectStreamer Core is a standalone application for VoIP conversations under different impairment conditions. It supports host audio through ALSA on Linux and WASAPI2 on Windows, plus a raw stdio backend for an external audio host.
+`est-core` is a standalone application for VoIP conversations under different impairment conditions. It supports host audio through ALSA on Linux and WASAPI2 on Windows, plus a raw stdio backend for an external audio host.
 
 The following impairment arguments are supported:
 
@@ -26,7 +26,7 @@ In the command syntax below, `[brackets]` mark optional arguments. Arguments out
 
 ### Streaming with est-core
 
-Each participant has a sender for their microphone and a receiver for their headphones. Participant A's sender sends speech to B's receiver; B's sender sends speech to A's receiver. In a standalone lab-use conversation, start both senders before starting either receiver. In a remote-use experiment, `est-server` starts all four `est-core` instances on the server and connects them to the participants' browsers.
+Each participant has a sender for their microphone and a receiver for their headphones. Participant A's sender sends speech to B's receiver; B's sender sends speech to A's receiver. In a standalone lab-use conversation, start both senders before starting either receiver. In a remote-use experiment, `est-server` starts all four `est-core` instances on its host and connects them to the participants' browsers.
 
 Both commands require an explicit `--api` choice. For a native audio device (`alsa` on Linux or `wasapi2` on Windows), use `none` to run standalone or `ndjson` when a host application controls `est-core`. Use `--api none` with `stdio` because the pipes carry audio. Use `--api ndjson` with `webrtc` so the signaling host can exchange connection messages with `est-core`.
 
@@ -71,7 +71,7 @@ With `--device-type webrtc`, either command can also take the following browser 
 
 For participant B, use A's receiver address as `--peer-ip`.
 
-**Remote-use example:** The following illustrates the arguments `est-server` supplies for participant A. Here B's receiver listens on `40003`, A's receiver listens on `40000`, and both browsers connect over the separate ICE range `50000–59999`. The server assigns the internal ports and handles WebRTC signaling; running these commands alone does not connect a browser.
+**Remote-use example:** The following illustrates the arguments `est-server` supplies for participant A. Here B's receiver listens on `40003`, A's receiver listens on `40000`, and both browsers connect over the separate ICE range `50000–59999`. `est-server` assigns the internal ports and handles WebRTC signaling; running these commands alone does not connect a browser.
 
 ```bash
 # A's sender: Receive A's browser microphone and forward it to B's receiver
@@ -95,7 +95,7 @@ For participant B, use A's receiver address as `--peer-ip`.
 | `--recording`     | Both     | Required              | `wav` or `none`; Use `none` for browser recording       |
 | `--recording-dir` | Receiver | `~/effectstreamer`    | Allows using separate directories for each run          |
 
-Use `--device-id default` to select the default audio device explicitly. Omit `--device-id` when using `stdio` with an external audio host or [WebRTC with a signaling host](#webrtc-backend).
+Use `--device-id default` to select the default audio device explicitly. Omit `--device-id` when using `stdio` with an external audio host or [WebRTC with a signaling host](#webrtc-within-est-core).
 
 With `--recording wav`, each receiver saves two mono, 48 kHz, signed 16-bit PCM WAV files: `microphone.wav` contains the participant's own microphone, and `headphones.wav` contains their playback mix, including any configured echo. In remote experiments, `est-server` passes `--recording none` to both roles because each browser records and uploads those two tracks instead.
 
@@ -109,11 +109,11 @@ With `--recording wav`, each receiver saves two mono, 48 kHz, signed 16-bit PCM 
 | `--echo-port`    | Both     | `9005`    | Match this port within each participant's pair for echo     |
 | `--record-port`  | Both     | `9006`    | Match this port within the pair for microphone recording    |
 
-For lab-use (`alsa`, `wasapi2`, or `stdio`), the receiver accepts peer speech on all IPv4 interfaces so the partner can connect over the LAN. For remote-use (`webrtc`), all est-core instances run on one server and exchange peer speech over loopback (`127.0.0.1`). Echo and microphone recording use loopback in both setups.
+For lab-use (`alsa`, `wasapi2`, or `stdio`), the receiver accepts peer speech on all IPv4 interfaces so the partner can connect over the LAN. For remote-use (`webrtc`), all `est-core` instances run on one host and exchange peer speech over loopback (`127.0.0.1`). Echo and microphone recording use loopback in both setups.
 
 ### WebRTC within est-core
 
-In a remote experiment, participants open the study in their browser and use their own microphone and headphones. The server needs no audio devices. For each participant, `est-server` starts `est-core` with `--device-type webrtc --api ndjson` and connects it to the browser. The sender takes speech from the participant’s microphone; the receiver sends the conversation audio back to their headphones.
+In a remote experiment, participants open the study in their browser and use their own microphone and headphones. The machine running `est-server` needs no audio devices. For each participant, `est-server` starts `est-core` with `--device-type webrtc --api ndjson` and connects it to the browser. The sender takes speech from the participant’s microphone; the receiver sends the conversation audio back to their headphones.
 
 **WebRTC parameters:**
 
@@ -125,7 +125,7 @@ In a remote experiment, participants open the study in their browser and use the
 | `--stun-server`      | Both     | None      | Discover a reachable address; Use `stun://host:port`      |
 | `--turn-server`      | Both     | None      | Relay media when needed; Repeat for up to eight servers   |
 
-For a managed remote experiment, set the browser connection ports and STUN/TURN services in the [server’s remote configuration](../est-server/README.md#remote-config). The [networking guide](../deployment/README.md#networking) lists which ports browsers need to reach and which should stay private.
+For a managed remote experiment, set the browser connection ports and STUN/TURN services in the [est-server remote configuration](../est-server/README.md#remote-use-definitions). The [networking guide](../deployment/README.md#networking) lists which ports browsers need to reach and which should stay private.
 
 ### Diagnosing with est-core
 
@@ -165,7 +165,7 @@ The microphone check reports the peak level without recording or playing back yo
 
 ## Compilation
 
-As the EffectStreamer Core uses GStreamer internally, the following paragraphs will lay out how to compile GStreamer and other prerequisites, as well as compiling and running EffectStreamer Core itself.
+`est-core` uses GStreamer internally. The following steps show how to compile GStreamer, build `est-core` and run it with the matching runtime.
 
 There are two important factors to consider, before starting:
 
@@ -211,13 +211,29 @@ git checkout 1.28.7
 ./cerbero-uninstalled -c config/cross-win64.cbc build gst-plugins-bad
 ```
 
-### Step 3) Build EffectStreamer Core with GStreamer linking
+### Step 3) Build est-core with GStreamer linking
 
-The reproducible build script runs the compiler commands below without replacing tracked binaries:
+From `est-core/` on the Linux build machine, select the target and its GStreamer 1.28.7 SDK.
+
+For **Linux**:
 
 ```bash
-SDK=/absolute/path/to/gst-sdk/build/dist/linux_x86_64 TARGET_OS=linux bash build_scripts/build.sh
-SDK=/absolute/path/to/gst-sdk/build/dist/mingw_x86_64 TARGET_OS=win bash build_scripts/build.sh
+export TARGET_OS=linux
+export SDK=/absolute/path/to/gst-sdk/build/dist/linux_x86_64
+```
+
+For **Windows**:
+
+```bash
+export TARGET_OS=win
+export SDK=/absolute/path/to/gst-sdk/build/dist/mingw_x86_64
+unset EST_PKG_CONFIG_EXTRA_PATH
+```
+
+With the chosen target set, compile `est-core`:
+
+```bash
+bash build_scripts/build.sh
 ```
 
 From `est-core/` on the Linux build host, print the default output path for either target without creating any files:
@@ -233,15 +249,20 @@ Prefer the script above to hand-maintained compiler commands: it includes the st
 
 ### Step 4) Bundle EffectStreamer NetSim Plugin
 
-The EffectStreamer NetSim plugin is being discovered and loaded in by GStreamer at runtime. It does not need to be linked into `est-core`, but the matching plugin artifact must be copied into the bundled GStreamer plugin directory.
+GStreamer loads the custom `estnetsim` plugin at runtime. Set `EST_NETSIM_PLUGIN` to the absolute path of `libestnetsim.so` (Linux) or `libestnetsim.dll` (Windows), built for the same SDK and architecture as `est-core`.
 
-However, make sure the `estnetsim` plugin `.so` and `.dll` artifacts were built against the same GStreamer SDK version and target architecture as `est-core`.
+From `est-core/`, keep `TARGET_OS` and `SDK` set as in Step 3. Use Node to copy the compiled `est-core` executable and its runtime into a new directory:
 
-Build the target core before running the Node runtime assembler with the matching `SDK` and `EST_NETSIM_PLUGIN`; see [deployment/README.md](../deployment/README.md). The assembler uses the managed build output for the target, copies directly into a new final core-resource directory, refuses existing destinations, and records input hashes. A failed copy may leave partial resources; inspect/remove only that failed output or choose another new destination before retrying. Node is needed for packaging, not for the C-only build.
+```bash
+est_core_files="$HOME/est-artifacts/$TARGET_OS"
+node build_scripts/stage-runtime.cjs "$est_core_files"
+```
 
-### Step 5) Run EffectStreamer Core
+The directory contains `est-core` (or `est-core.exe`), the `gst-lib/` runtime including the plugin scanner and `estnetsim`, and `build-inputs.json` with the `est-core` and plugin hashes. The assembler refuses to overwrite an existing directory. For use with `est-server`, follow the [deployment instructions](../deployment/README.md#deployment) to copy these files to the deployment host.
 
-Run from the assembled distribution's core directory, not a source-tree binary. Transfer the complete assembled runtime; its SDK library aliases are dereferenced so they do not point back to the build host. Removing temporary build/cache files does not remove this final distribution or persistent recordings.
+### Step 5) Run est-core
+
+Run the commands below from the directory containing the prepared `est-core` executable and `gst-lib/`. Transfer the complete assembled runtime; its SDK library aliases are dereferenced so they do not point back to the build host. Removing temporary build/cache files does not remove this final distribution or persistent recordings.
 
 #### Linux
 

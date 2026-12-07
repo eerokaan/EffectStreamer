@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This directory contains the automated tests for EffectStreamer - covering the shared helpers, est-core, est-server and est-gui.
+This directory contains the automated tests for EffectStreamer, covering the shared helpers, `est-core`, `est-server` and `est-gui`.
 
 ## Preparation
 
@@ -14,7 +14,7 @@ npm --prefix est-gui ci
 npm --prefix test ci
 ```
 
-est-core tests, est-server media-worker tests and real browser media tests require a source-built core, the integration-only WebRTC peer and a matching GStreamer runtime including `estnetsim`. Build both native executables using the test builder instead of the application-only build script:
+`est-core` tests, `est-server` media-worker tests and real browser media tests require a source-built `est-core` executable, the integration-only WebRTC peer and a matching GStreamer runtime including `estnetsim`. Build both native executables using the test builder instead of the application-only build script:
 
 ```bash
 SDK=/absolute/path/to/gst-sdk/build/dist/linux_x86_64 TARGET_OS=linux npm --prefix test run build:core
@@ -39,7 +39,7 @@ export GST_PLUGIN_SCANNER="$SDK/libexec/gstreamer-1.0/gst-plugin-scanner"
 EST_NETSIM_INTEGRATION=1 EST_NATIVE_INTEGRATION=1 npm --prefix test test
 ```
 
-`EST_NETSIM_INTEGRATION=1` enables the `est-netsim` branch check; `EST_NATIVE_INTEGRATION=1` enables the real native GUI/runtime flows.
+`EST_NETSIM_INTEGRATION=1` enables the `est-netsim` branch check; `EST_NATIVE_INTEGRATION=1` enables tests of `est-gui` with the native runtime.
 
 These use ALSA's `null` device, instead of physical-devices. `EST_EXPECT_NATIVE_DEVICE` enables the separate check for an explicitly known physical route. Do not substitute GStreamer's standard `netsim` plugin or the packaging tests' text fixtures for the custom `estnetsim`.
 
@@ -60,7 +60,7 @@ npm --prefix test run test:est-gui -- --run
 npm --prefix test test
 ```
 
-The combined command runs layout/launcher checks and the four suites sequentially, with GUI run mode. It requires the native prerequisites; missing executables cause integration failures rather than failing silently. GUI unit mode without `--run` retains Vitest's default interactive/watch behaviour.
+The combined command runs layout/launcher checks and the four suites sequentially, passing `--run` to the `est-gui` suite. It requires the native prerequisites; missing executables cause integration failures rather than failing silently. Running the `est-gui` unit tests without `--run` retains Vitest's default interactive/watch behaviour.
 
 ### Filters
 
@@ -103,4 +103,6 @@ EST_AUDIO_DIAGNOSTICS=1 npm --prefix test run test:audio-browser -- --grep 'spec
 
 ### Packaged tests
 
-Optional packaged checks use `EST_PACKAGED_SERVER_EXECUTABLE` for the path to the packaged server executable, `EST_PACKAGED_GUI_DIR` for the unpacked GUI directory and `EST_ACCEPTANCE_CORE` for browser production acceptance.
+For the optional Linux `est-server` checks, set `EST_PACKAGED_SERVER_EXECUTABLE` to the absolute path of the installed `est-server` executable. The tests use `est-core/est-core` and `est-core/gst-lib/` beside it, as described in [Deployment](../deployment/README.md#deployment). The flat build output alone does not include that runtime.
+
+The optional `est-gui` checks use `EST_PACKAGED_GUI_DIR` for the unpacked `est-gui` directory and `EST_ACCEPTANCE_CORE` for browser production acceptance.

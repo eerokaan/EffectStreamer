@@ -5,32 +5,56 @@
 EffectStreamer runs as standalone applications on Linux and Windows:
 
 - **Local-use:** One `est-server` and two `est-gui` clients, each with its bundled `est-core`
-- **Remote-use:** One `est-server` with adjacent `est-core`s, plus an external HTTPS webserver for the browser frontend
+- **Remote-use:** One `est-server` with an adjacent `est-core` executable, plus an external HTTPS webserver for the `est-gui` browser frontend
 
-## The configuration files
+The **deployment machine** is the computer where you install and run `est-server`.
 
-For local-use experiments, configure the server and both Electron clients. For remote-use experiments, configure only the server; participants join through a browser and do not need a GUI configuration file.
+## Configuration files
+
+For local-use experiments, configure `est-server` and both `est-gui` desktop clients. For remote-use experiments, configure only `est-server`; participants join through a browser and do not need an `est-gui` configuration file.
 
 | Mode       | Component    | Example file                            | Runtime filename         |
 | ---------- | ------------ | --------------------------------------- | ------------------------ |
-| Local-use  | Server       | [est-server.config.local.example.json]  | `est-server.config.json` |
-| Remote-use | Server       | [est-server.config.remote.example.json] | `est-server.config.json` |
-| Local-use  | Electron GUI | [est-gui.config.example.json]           | `est-gui.config.json`    |
+| Local-use  | `est-server` | [est-server.config.local.example.json]  | `est-server.config.json` |
+| Remote-use | `est-server` | [est-server.config.remote.example.json] | `est-server.config.json` |
+| Local-use  | `est-gui`    | [est-gui.config.example.json]           | `est-gui.config.json`    |
 
-[est-server.config.local.example.json]: ../est-server/est-server.config.local.example.json
-[est-server.config.remote.example.json]: ../est-server/est-server.config.remote.example.json
-[est-gui.config.example.json]: ../est-gui/est-gui.config.example.json
-
-**Install:** Deploy these files on each machine, copy the appropriate example to the directory below and give it the runtime filename shown in the table:
+**Install:** Copy the `est-server` example for your study to the deployment machine. For local-use studies, also copy the `est-gui` example to each participant computer. Use the directory below and the runtime filename shown in the table:
 
 - Linux: `~/effectstreamer/`
 - Windows: `%USERPROFILE%\effectstreamer\`
 
 **Set the study language:** Within `est-server.config.json`, set `sessions.general.language` to `en` (English) or `de` (German). This setting applies to all participants and selects the matching audio-check WAV file.
 
-**Find study results:** The server saves results in the `sessions` folder inside its configuration directory.
+**Find study results:** `est-server` saves results in the `sessions` folder inside its configuration directory.
 
-For the full list of supported settings, see the [server configuration](../est-server/README.md) and [GUI configuration](../est-gui/README.md) guides.
+## Deployment
+
+In the table below, `$est_core_files` is the directory containing the prepared `est-core` executable, `gst-lib/` and `build-inputs.json`. Create the installation directory on the deployment machine and copy each artifact into place, keeping its name.
+
+| Artifact                     | Linux source                        | Windows source                      | Copy into   |
+| ---------------------------- | ----------------------------------- | ----------------------------------- | ----------- |
+| `est-server` executable      | `est-server/dist/est-server`        | `est-server/dist/est-server.exe`    | `./`        |
+| `est-core` executable        | `$est_core_files/est-core`          | `$est_core_files/est-core.exe`      | `est-core/` |
+| `est-core` and plugin hashes | `$est_core_files/build-inputs.json` | `$est_core_files/build-inputs.json` | `est-core/` |
+| GStreamer runtime            | `$est_core_files/gst-lib`           | `$est_core_files/gst-lib`           | `est-core/` |
+
+Copy `gst-lib` recursively so that `est-core/gst-lib/` on the deployment machine contains the libraries, plugin scanner and plugins, including `libestnetsim.so` (Linux) or `libestnetsim.dll` (Windows). The SDK stays on the build machine.
+
+Install the matching [configuration files](#configuration-files) under the running account's home directory. For a remote-use study with Ubuntu on the deployment machine, install `rsync` on both the build machine and the deployment machine. From the build checkout root, run the commands below. Replace `study@deployment-machine.com` with the SSH login for the account that will run `est-server` and set `est_core_files` to the location of your Linux `est-core` artifacts:
+
+```bash
+deployment_machine=study@deployment-machine.com
+est_core_files="$HOME/est-artifacts/linux"
+
+ssh "$deployment_machine" 'mkdir -p "$HOME/est-server/est-core" "$HOME/effectstreamer"'
+
+rsync -a est-server/dist/est-server "$deployment_machine:est-server/"
+rsync -a "$est_core_files/" "$deployment_machine:est-server/est-core/"
+rsync -a --ignore-existing est-server/est-server.config.remote.example.json "$deployment_machine:effectstreamer/est-server.config.json"
+```
+
+The last command preserves any existing site configuration. On the deployment machine, edit `~/effectstreamer/est-server.config.json` with the study's [remote-use settings](../est-server/README.md#remote-use-definitions), then start `est-server` from `~/est-server` as described under [Usage](#usage). Publish the [browser frontend](#networking) separately on the study's HTTPS webserver.
 
 ## Usage
 
@@ -38,17 +62,17 @@ For the full list of supported settings, see the [server configuration](../est-s
 
 **Local-use:**
 
-Configure the `est-server` LAN address and give the two Electron clients distinct `client-a`/`client-b` identities and reachable LAN addresses. Start the server before both clients; use the [GUI launch instructions](../est-gui/README.md#usage) for the matching Linux AppImage or Windows installer. Audio setup is optional only when disabled by the local-use server configuration.
+Configure the `est-server` LAN address and give the two Electron clients distinct `client-a`/`client-b` identities and reachable LAN addresses. Start `est-server` before both clients; use the [est-gui launch instructions](../est-gui/README.md#usage) for the matching Linux AppImage or Windows installer. Audio setup is optional only when disabled in the local-use `est-server` configuration.
 
 **Remote-use:**
 
-Replace the example study IDs, completion codes, DNS names and experiment settings. Keep the server on `127.0.0.1:3000` behind an HTTPS proxy like nginx and configure reachable ICE/TURN services as described below. The bundled core is selected automatically as adjacent `core/est-core` on Linux or `core/est-core.exe` on Windows. Start conservatively with `server.maxActivePairs: 1` and grow larger to get a feel for the servers capacity. Device and P.501 setup (`sessions.general.audioSetup`) is mandatory for remote-use.
+Replace the example study IDs, completion codes, DNS names and experiment settings. Keep `est-server` on `127.0.0.1:3000` behind an HTTPS proxy like nginx and configure reachable ICE/TURN services as described below. `est-server` finds `est-core` at `est-core/est-core` on Linux or `est-core/est-core.exe` on Windows, relative to its own executable. Start with `server.maxActivePairs: 1` and test the deployment machine's capacity before increasing it. Device and P.501 setup (`sessions.general.audioSetup`) is mandatory for remote-use.
 
 ### Operating systems
 
 **Linux:**
 
-From the server distribution directory, launch either configured mode with:
+From the installation directory, launch `est-server` in either configured mode with:
 
 ```bash
 chmod +x est-server
@@ -57,7 +81,7 @@ EST_SERVER_TYPE=harness ./est-server
 
 **Windows:**
 
-From the server distribution directory in Command Prompt, launch either configured mode with:
+From the installation directory, launch `est-server` in either configured mode in Command Prompt with:
 
 ```bat
 set "EST_SERVER_TYPE=harness"
@@ -75,11 +99,11 @@ sudo cp -R est-gui/dist/web/. /var/www/effectstreamer/
 
 The result must be `/var/www/effectstreamer/index.html`, with `assets/` and `audio/` beside it. Serve that index for `/` and `/experiment`, including entry URLs with query strings, without redirecting away the Prolific parameters. Keep configuration, credentials, certificates and results outside the document root.
 
-On the same HTTPS origin, forward `/api/` (including recording uploads) and `/socket.io/` to `est-server` without stripping either prefix. The [nginx example](nginx.example.conf) uses `127.0.0.1:3000` because both processes run on the same machine. If the web server is on another machine, point its upstream at a private connection or tunnel to `est-server`; participants still use only the public study URL.
+On the same HTTPS origin, forward `/api/` (including recording uploads) and `/socket.io/` to `est-server` without stripping either prefix. The [nginx example](nginx.example.conf) uses `127.0.0.1:3000` because nginx runs on the deployment machine alongside `est-server`. If nginx runs elsewhere, use a private connection or tunnel to the deployment machine for its upstream; participants still use only the public study URL.
 
 Support Socket.IO polling and WebSocket upgrades, and allow 1 MiB upload chunks plus request framing. For nginx, include the example in the `http` context, set the hostname, document root and TLS paths, then run `sudo nginx -t` before reloading. Use valid certificates, HSTS, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; permit same-origin microphone/speaker selection.
 
-Use an existing compatible STUN/TURN service or the optional [coturn example](turnserver.example.conf). For coturn, copy it to private `turnserver.local.conf`, replace public IP/DNS/certificate paths and generate a private random `static-auth-secret`. Put the same value in `remote.turnSecret` in the private `est-server.config.json`, and set `remote.iceServers` and `remote.turnUrls` to the reachable service URLs. The template is not runnable as-is. Start coturn independently, for example `turnserver -c /absolute/path/to/turnserver.local.conf`; it need not run on the same machine or OS as EffectStreamer. Arrange certificate renewal/reload for both HTTPS and TURN hostnames.
+Use an existing compatible STUN/TURN service or the optional [coturn example](turnserver.example.conf). For coturn, copy it to private `turnserver.local.conf`, replace public IP/DNS/certificate paths and generate a private random `static-auth-secret`. Put the same value in `remote.turnSecret` in the private `est-server.config.json`, and set `remote.iceServers` and `remote.turnUrls` to the reachable service URLs. The template is not runnable as-is. Start coturn independently, for example `turnserver -c /absolute/path/to/turnserver.local.conf`; it can run elsewhere and use a different OS from the deployment machine. Arrange certificate renewal/reload for both HTTPS and TURN hostnames.
 
 | Port(s)         | Access        | Remote-use purpose                                      |
 | --------------- | ------------- | ------------------------------------------------------- |
@@ -87,43 +111,16 @@ Use an existing compatible STUN/TURN service or the optional [coturn example](tu
 | TCP 80          | Public        | Only if required by the chosen certificate setup        |
 | TCP 3000        | Loopback only | `est-server` backend                                    |
 | UDP 40000–49999 | Loopback only | Private RTP/L16 traffic                                 |
-| UDP 50000–59999 | Public        | Core ICE range in the remote-use server example         |
+| UDP 50000–59999 | Public        | `est-core` ICE range in the `est-server` example        |
 | UDP + TCP 3478  | Public        | STUN/TURN service                                       |
 | TCP 5349        | Public        | TURN over TLS                                           |
 | UDP 60000–60999 | Public        | Coturn relay allocation range in the optional template  |
 
 ## Compilation
 
-To build from source, you'll need Node 22.22.3, npm 10.9.8, GCC, and two items for the operating system you're building for:
-
-- The **GStreamer 1.28.7 SDK**. Set `SDK` to its absolute path.
-- The **custom `estnetsim` plugin**. Set `EST_NETSIM_PLUGIN` to its absolute path. GStreamer's standard `netsim` plugin won't work here.
-
-On a fresh clone, use Git LFS to download the images used by the GUI. You don't need the packaged cores or runtime ZIPs in the repository for a source build.
-
-### Linux
-
-Follow the [server compilation instructions](../est-server/README.md#compilation) to build the Linux core and server. Then install the GUI dependencies from the repository root:
-
-```bash
-npm --prefix est-gui ci
-```
-
-For a **local-use** study, package the desktop app:
-
-```bash
-npm --prefix est-gui run build:linux
-```
-
-For a **remote-use** study, build the website:
-
-```bash
-npm --prefix est-gui run build:web
-```
-
-### Windows
-
-Follow the Windows instructions in the [server compilation guide](../est-server/README.md#compilation) to build the Windows core and server. Then run `npm --prefix est-gui ci` from the repository root. For a local-use study, package the [Windows desktop app](../est-gui/README.md#compilation) with `npm --prefix est-gui run build:win`. For a remote-use study, build the website with `npm --prefix est-gui run build:web`.
+- [est-server executable](../est-server/README.md#compilation): Build `est-server` for Linux or `est-server.exe` for Windows
+- [est-core with GStreamer](../est-core/README.md#compilation): Compile `est-core` and prepare the directory used as `$est_core_files` in the deployment commands
+- [est-gui](../est-gui/README.md#compilation): Use the desktop app ([Linux](../est-gui/README.md#linux) / [Windows](../est-gui/README.md#windows)) for a local-use study or the [website](../est-gui/README.md#website) for a remote-use study
 
 ## Verification
 
@@ -142,8 +139,8 @@ Check that the desktop app finds the microphones and outputs through ALSA on Lin
 ### For either operation mode
 
 - **Check what was saved:** After a trial, look for the ratings and the expected 48 kHz mono PCM WAV files. Try disconnecting and rejoining, reloading after audio has been lost from memory, interrupting an upload, and restarting `est-server`. A missing recording should never be marked complete.
-- **Try both study languages:** For English and German, check the server's `sessionLanguage`, listen to the selected setup WAV, and go through setup, the questionnaire, and both task roles. Check the language saved in `session.json`.
-- **Test at study scale:** Run full-length conditions with the number of pairs you expect. Test again before raising the pair limit; a trial on localhost can't tell you how many pairs the deployment will support. When you stop the server, check that it shuts down within the expected time, releases its ports, and leaves no processes running.
+- **Try both study languages:** For English and German, check the `sessionLanguage` returned by `est-server`, listen to the selected setup WAV, and go through setup, the questionnaire, and both task roles. Check the language saved in `session.json`.
+- **Test at study scale:** Run full-length conditions with the number of pairs you expect. Test again before raising the pair limit; a trial on localhost can't tell you how many pairs the deployment will support. When you stop `est-server`, check that it shuts down within the expected time, releases its ports, and leaves no processes running.
 
 ## Temporary files
 

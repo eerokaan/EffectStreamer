@@ -1,36 +1,68 @@
 #!/usr/bin/env bash
 set -euo pipefail
-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-source "$root/../common/transient-paths.sh"
+
+server_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+dist_dir="$server_dir/dist"
+source "$server_dir/../common/transient-paths.sh"
+
 target=${TARGET_OS:-linux}
-case "$target" in linux) extension= ;; win) extension=.exe ;; *) echo 'TARGET_OS must be linux or win' >&2; exit 1 ;; esac
-destination="$root/dist/$target"
-if [[ -L "$root/dist" ]]; then echo "Refusing to build through symlink: $root/dist" >&2; exit 1; fi
-if [[ -e "$destination" || -L "$destination" ]]; then echo "Refusing to overwrite $destination; move the existing output before rebuilding" >&2; exit 1; fi
-: "${SDK:?Set SDK to the matching GStreamer SDK}"
-: "${EST_NETSIM_PLUGIN:?Set EST_NETSIM_PLUGIN to the matching custom plugin}"
-est_transient_prepare "$root/.." est-server
-mkdir -p -- "$root/dist"
-mkdir -m 700 -- "$destination"
-trap 'echo "Build failed; incomplete distribution may remain at $destination" >&2' ERR
-work=$EST_TRANSIENT_RUN_DIR
-node "$root/node_modules/@vercel/ncc/dist/ncc/cli.js" build "$root/src/index.js" -o "$work/bundle"
-WORK="$work" node - <<'JS'
-const fs=require('node:fs'),path=require('node:path');
-const work=process.env.WORK;
-fs.writeFileSync(path.join(work,'sea.json'),JSON.stringify({main:path.join(work,'bundle/index.js'),output:path.join(work,'sea.blob'),disableExperimentalSEAWarning:true}));
-JS
-node --experimental-sea-config "$work/sea.json"
-if [[ "$target" == linux ]]; then cp -- "$(command -v node)" "$destination/est-server";
-else
-    version=${NODE_VERSION:-$(node -p 'process.versions.node')}
-    curl --fail --location "https://nodejs.org/dist/v$version/win-x64/node.exe" -o "$destination/est-server.exe"
+case "$target" in
+    linux) destination="$dist_dir/est-server" ;;
+    win)   destination="$dist_dir/est-server.exe" ;;
+    *)
+        echo 'TARGET_OS must be linux or win' >&2
+        exit 1
+        ;;
+esac
+
+if [[ -L "$dist_dir" ]]; then
+    echo "Refusing to build through symlink: $dist_dir" >&2
+    exit 1
 fi
-chmod u+w "$destination/est-server$extension"
-node "$root/node_modules/postject/dist/cli.js" "$destination/est-server$extension" NODE_SEA_BLOB "$work/sea.blob" --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
-# Assemble directly at the final destination; failures may leave partial output.
-TARGET_OS="$target" node "$root/../est-core/build_scripts/stage-runtime.cjs" "$destination/core"
-chmod u+x "$destination/est-server$extension"
-cp -- "$root/est-server.config.local.example.json" "$root/est-server.config.remote.example.json" "$destination/"
-cp -- "$root/README.md" "$destination/README.md"
-echo "Distribution: $destination"
+if [[ -e "$destination" || -L "$destination" ]]; then
+    echo "Refusing to overwrite $destination; move the existing output before rebuilding" >&2
+    exit 1
+fi
+
+est_transient_prepare "$server_dir/.." est-server
+build_dir=$EST_TRANSIENT_RUN_DIR
+mkdir -p -- "$dist_dir"
+
+# Bundle the JavaScript and turn it into a Node single executable application (SEA) blob.
+node "$server_dir/node_modules/@vercel/ncc/dist/ncc/cli.js" \
+    build "$server_dir/src/index.js" -o "$build_dir/bundle"
+
+node - <<'JS'
+const fs = require('node:fs');
+const path = require('node:path');
+const buildDir = process.env.EST_TRANSIENT_RUN_DIR;
+const config = {
+    main: path.join(buildDir, 'bundle/index.js'),
+    output: path.join(buildDir, 'sea.blob'),
+    disableExperimentalSEAWarning: true
+};
+fs.writeFileSync(path.join(buildDir, 'sea.json'), JSON.stringify(config));
+JS
+node --experimental-sea-config "$build_dir/sea.json"
+
+# Embed the blob in a copy of the target platform's Node executable.
+temp_binary=$(mktemp -- "$dist_dir/.est-server-$target.XXXXXXXX")
+trap 'rm -f -- "$temp_binary"' EXIT
+if [[ "$target" == linux ]]; then
+    cp -- "$(command -v node)" "$temp_binary"
+else
+    node_version=${NODE_VERSION:-$(node -p 'process.versions.node')}
+    curl --fail --location "https://nodejs.org/dist/v$node_version/win-x64/node.exe" -o "$temp_binary"
+fi
+node "$server_dir/node_modules/postject/dist/cli.js" \
+    "$temp_binary" NODE_SEA_BLOB "$build_dir/sea.blob" \
+    --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
+chmod 755 "$temp_binary"
+
+# If another build published first, mv -n leaves our temporary file in place.
+mv -nT -- "$temp_binary" "$destination"
+if [[ -e "$temp_binary" ]]; then
+    echo "Refusing to overwrite $destination" >&2
+    exit 1
+fi
+echo "Built $destination"
