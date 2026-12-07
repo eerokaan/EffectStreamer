@@ -21,7 +21,7 @@ SDK=/absolute/path/to/gst-sdk/build/dist/linux_x86_64 TARGET_OS=linux npm --pref
 SDK=/absolute/path/to/gst-sdk/build/dist/mingw_x86_64 TARGET_OS=win npm --prefix test run build:core
 ```
 
-These Bash commands share the application build's SDK/compiler setup and output lock. They compile fixtures from `test/est-core/fixtures/`, writing `est-core[.exe]` and `webrtc-peer[.exe]` as siblings under the temporary build directory. They do not modify the distribution binaries.
+These Bash commands share the application build's SDK/compiler setup and output lock. They compile fixtures from `test/est-core/fixtures/`, writing `est-core[.exe]` and `webrtc-peer[.exe]` as siblings under `est-core/build/linux/` or `est-core/build/win/`. They do not modify the distribution binaries.
 
 Native integration tests use `est-core` and its matching `webrtc-peer` from the Linux build. Configure matching GStreamer library/plugin paths as shown below. Native ALSA integration also needs a working `null` device.
 
@@ -75,7 +75,7 @@ npm --prefix test run test:audio-browser -- --list
 
 ### Browser tests
 
-Install Playwright's browsers and required host libraries using its normal platform setup, then run the browser suites explicitly. The production-frontend end-to-end tests serve `est-gui/dist/web/` using the test harness. Build the current site at that default path first; if rebuilding, move the previous `dist/web` aside because release builds refuse existing destinations.
+Install Playwright's browsers and required host libraries using its normal platform setup, then run the browser suites explicitly. The production-frontend end-to-end tests extract `est-gui/dist/EffectStreamer-<version>-Web.zip` into a temporary directory and serve that site. Build the ZIP for the current GUI package version first; to rebuild that version, move its existing ZIP aside.
 
 ```bash
 npm --prefix test exec -- playwright install chromium firefox webkit
@@ -105,4 +105,4 @@ EST_AUDIO_DIAGNOSTICS=1 npm --prefix test run test:audio-browser -- --grep 'spec
 
 For the optional Linux `est-server` checks, set `EST_PACKAGED_SERVER_EXECUTABLE` to the absolute path of the installed `est-server` executable. The tests use `est-core/est-core` and `est-core/gst-lib/` beside it, as described in [Deployment](../deployment/README.md#deployment). The flat build output alone does not include that runtime.
 
-The optional `est-gui` checks use `EST_PACKAGED_GUI_DIR` for the unpacked `est-gui` directory and `EST_ACCEPTANCE_CORE` for browser production acceptance.
+The optional `est-gui` checks use `EST_PACKAGED_GUI_DIR` for the unpacked `est-gui` directory and `EST_ACCEPTANCE_CORE` for browser production acceptance. To produce an unpacked Linux build, run `npm --prefix est-gui run build:linux -- --dir` with the usual native build inputs. Set `EST_PACKAGED_GUI_DIR` to the `linux-unpacked/` directory inside the temporary output path printed by the command.

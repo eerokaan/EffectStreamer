@@ -6,7 +6,6 @@ import { getGuiConfigPath, readGuiConfig, saveAudioDeviceIds } from "@/main/lib/
 import { getCoreSpawnOptions, getOperatingSystem } from "@/main/lib/coreProcess";
 import { loadLocalEnrollment } from "@/main/lib/enrollment";
 import { configureTransientRuntime } from "@/main/lib/transient";
-import { createTransientPaths } from "@effectstreamer/common/transient-paths";
 import { electronApp, optimizer } from "@electron-toolkit/utils";
 import path from "node:path";
 import appContent from "@/main/lib/appContent";
@@ -50,7 +49,7 @@ async function bootstrap() {
         const credentialsPath = configPath + ".enrollment.json";
         const saved = await loadLocalEnrollment({ url, identity: config.client.identity, ipAddress: config.client.ipAddress, operatingSystem: getOperatingSystem(), credentialsPath });
         const source = process.env.EST_GUI_SOURCE_ROOT || app.getAppPath();
-        const base = app.isPackaged ? path.join(process.resourcesPath, "est-core") : createTransientPaths({ anchor: path.dirname(source) }).path("est-core", "build", process.platform === "win32" ? "win" : "linux");
+        const base = app.isPackaged ? path.join(process.resourcesPath, "est-core") : path.resolve(source, "../est-core/build", process.platform === "win32" ? "win" : "linux");
         const spawnOptions = getCoreSpawnOptions("receiver", { base });
         const options = {
             config,

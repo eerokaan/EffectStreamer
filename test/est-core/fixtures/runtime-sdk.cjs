@@ -1,6 +1,5 @@
 const fs=require('node:fs');
 const path=require('node:path');
-const {createTransientPaths}=require('../../../common/transient-paths.cjs');
 function runtimeFixture(root,target='linux') {
     const win=target==='win',sdk=path.join(root,'sdk'),lib=path.join(sdk,win?'lib':'lib/x86_64-linux-gnu'),plugins=path.join(lib,'gstreamer-1.0');
     fs.mkdirSync(plugins,{recursive:true});
@@ -15,13 +14,14 @@ function runtimeFixture(root,target='linux') {
 }
 function runtimeCheckout(root,input,files) {
     const checkout=path.join(root,'checkout'),repo=path.resolve(__dirname,'../../..');
-    for(const file of ['common/transient-paths.cjs',...files]) {
+    for(const file of files) {
         const destination=path.join(checkout,file);
         fs.mkdirSync(path.dirname(destination),{recursive:true});
         fs.copyFileSync(path.join(repo,file),destination);
     }
-    const paths=createTransientPaths({anchor:checkout});
-    fs.copyFileSync(input.executable,path.join(paths.directory('est-core','build',input.target),input.target==='win'?'est-core.exe':'est-core'));
-    return {checkout,paths};
+    const build = path.join(checkout, 'est-core', 'build', input.target);
+    fs.mkdirSync(build, {recursive: true});
+    fs.copyFileSync(input.executable,path.join(build,input.target==='win'?'est-core.exe':'est-core'));
+    return {checkout};
 }
 module.exports={runtimeFixture,runtimeCheckout};

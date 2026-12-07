@@ -72,7 +72,7 @@ function compareStrings(a, b) {
 
 export default [
     {
-        ignores: ["**/node_modules", "**/dist", "**/out", "**/components/ui"]
+        ignores: ["build/**", "**/node_modules", "**/dist", "**/out", "**/components/ui"]
     },
     eslint,
     eslintPluginReact.configs.flat.recommended,

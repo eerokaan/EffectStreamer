@@ -1,47 +1,105 @@
-const {test}=require('node:test');
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
-const {spawnSync}=require('node:child_process');
-const {checkoutPaths}=require('../../common/transient-paths.cjs');
-const script=path.resolve(__dirname,'build.sh');
-const productionScript=path.resolve(__dirname,'../../est-core/build_scripts/build.sh');
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {spawnSync} = require('node:child_process');
+const {checkoutPaths} = require('../../common/transient-paths.cjs');
+const repo = path.resolve(__dirname, '../..');
+const productionScript = 'est-core/build_scripts/build.sh';
+const testScript = 'test/est-core/build.sh';
+
 function fixture(t) {
-    const paths=checkoutPaths(),root=paths.temporaryDirectory('est-core','compiler-');t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
-    fs.mkdirSync(path.join(root,'sdk/include/gstreamer-1.0'),{recursive:true});fs.mkdirSync(path.join(root,'bin'));
-    const cc=path.join(root,'compiler'),capture=path.join(root,'compile.jsonl');
-    fs.writeFileSync(cc,`#!${process.execPath}\nrequire('fs').appendFileSync(process.env.CAPTURE,JSON.stringify({args:process.argv.slice(2),tmp:process.env.TMPDIR})+'\\n');\n`,{mode:0o700});
-    fs.writeFileSync(path.join(root,'bin/pkg-config'),'#!/usr/bin/env bash\nif [[ "$1" == --modversion ]]; then echo 1.28.7; fi\n',{mode:0o700});
-    const env={...process.env,SDK:path.join(root,'sdk'),CC:cc,CAPTURE:capture,PATH:path.join(root,'bin')+':'+process.env.PATH};
-    delete env.EST_CORE_OUTPUT;return {root,paths,capture,env};
+    const root = checkoutPaths().temporaryDirectory('est-core', 'compiler-');
+    t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+    const checkout = path.join(root, 'shared checkout');
+    for (const file of [productionScript, testScript, 'common/build-paths.sh']) {
+        const copy = path.join(checkout, file);
+        fs.mkdirSync(path.dirname(copy), {recursive: true});
+        fs.copyFileSync(path.join(repo, file), copy);
+    }
+    fs.chmodSync(checkout, 0o775);
+    fs.mkdirSync(path.join(checkout, 'test/est-core/fixtures'));
+    fs.mkdirSync(path.join(root, 'sdk/include/gstreamer-1.0'), {recursive: true});
+    const bin = path.join(root, 'bin');
+    fs.mkdirSync(bin);
+    const compiler = path.join(bin, 'compiler');
+    fs.writeFileSync(compiler, `#!${process.execPath}
+const args = process.argv.slice(2);
+const {TMPDIR, TMP, TEMP, XDG_CACHE_HOME} = process.env;
+require('node:fs').writeFileSync(args.at(-1), JSON.stringify({args, scratch: [TMPDIR, TMP, TEMP, XDG_CACHE_HOME]}));
+`, {mode: 0o700});
+    fs.writeFileSync(path.join(bin, 'pkg-config'), '#!/usr/bin/env bash\nif [[ "$1" == --modversion ]]; then echo 1.28.7; fi\n', {mode: 0o700});
+    const env = {...process.env, TARGET_OS: 'linux', SDK: path.join(root, 'sdk'), CC: compiler, PATH: `${bin}:${process.env.PATH}`};
+    delete env.EST_CORE_OUTPUT;
+    const run = (script, extra = {}) => spawnSync('bash', [path.join(checkout, script)], {cwd: '/', env: {...env, ...extra}, encoding: 'utf8'});
+    return {root, checkout, build: path.join(checkout, 'est-core/build'), run};
 }
-for(const target of ['linux','win']) test(`${target} core and peer compile into managed output paths with managed compiler scratch`,t=>{
-    const f=fixture(t),result=spawnSync('bash',[script],{cwd:'/',env:{...f.env,TARGET_OS:target},encoding:'utf8'});
-    assert.equal(result.status,0,result.stderr);
-    const calls=fs.readFileSync(f.capture,'utf8').trim().split('\n').map(JSON.parse),suffix=target==='win'?'.exe':'';
-    assert.equal(calls[0].args.at(-1),f.paths.base+`/est-core/build/${target}/est-core${suffix}`);
-    assert.equal(calls[1].args.at(-1),f.paths.base+`/est-core/build/${target}/webrtc-peer${suffix}`);
-    for(const name of ['webrtc-peer.c','peer-support.c'])assert.ok(calls[1].args.includes(path.join(__dirname,'fixtures',name)));
-    assert.ok(calls.every(call=>call.tmp.startsWith(f.paths.base+'/est-core/runs/')));
+for (const target of ['linux', 'win']) {
+    test(`${target} core, peer and compiler scratch live under the checkout's est-core/build`, t => {
+        const f = fixture(t);
+        const result = f.run(testScript, {TARGET_OS: target});
+        assert.equal(result.status, 0, result.stderr);
+        const suffix = target === 'win' ? '.exe' : '';
+        for (const name of ['est-core', 'webrtc-peer']) {
+            const binary = path.join(f.build, target, name + suffix);
+            assert.ok(fs.existsSync(binary), binary);
+            const {args, scratch} = JSON.parse(fs.readFileSync(binary, 'utf8'));
+            for (const dir of scratch) assert.ok(dir.startsWith(f.build + '/'), dir);
+            if (name === 'webrtc-peer') {
+                for (const src of ['webrtc-peer.c', 'peer-support.c']) assert.ok(args.includes(path.join(f.checkout, 'test/est-core/fixtures', src)));
+            }
+        }
+    });
+}
+test('the production build compiles only the application', t => {
+    const f = fixture(t);
+    const result = f.run(productionScript, {EST_BUILD_TEST_PEER: '1'});
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(fs.readdirSync(path.join(f.build, 'linux')), ['est-core']);
 });
-test('the production build compiles only the application, without test fixtures',t=>{
-    const f=fixture(t),result=spawnSync('bash',[productionScript],{env:{...f.env,EST_BUILD_TEST_PEER:'1'},encoding:'utf8'});
-    assert.equal(result.status,0,result.stderr);
-    const calls=fs.readFileSync(f.capture,'utf8').trim().split('\n').map(JSON.parse);
-    assert.equal(calls.length,1);
+test('an explicit output with spaces puts its peer alongside it; escapes are refused', t => {
+    const f = fixture(t);
+    const directory = path.join(f.build, 'space here');
+    const result = f.run(testScript, {EST_CORE_OUTPUT: path.join(directory, 'custom-core')});
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(fs.readdirSync(directory).sort(), ['custom-core', 'webrtc-peer']);
+    const escaped = f.run(testScript, {EST_CORE_OUTPUT: `${f.build}/../escaped`});
+    assert.notEqual(escaped.status, 0);
+    assert.equal(fs.existsSync(path.join(f.build, '../escaped')), false);
 });
-test('explicit outputs with spaces are managed and outside outputs are rejected',t=>{
-    const f=fixture(t),output=path.join(f.root,'space here','custom-core');
-    let result=spawnSync('bash',[script],{env:{...f.env,EST_CORE_OUTPUT:output},encoding:'utf8'});
-    assert.equal(result.status,0,result.stderr);
-    const calls=fs.readFileSync(f.capture,'utf8').trim().split('\n').map(JSON.parse);
-    assert.equal(calls[0].args.at(-1),output);assert.equal(calls[1].args.at(-1),path.join(path.dirname(output),'webrtc-peer'));
-    result=spawnSync('bash',[script],{env:{...f.env,EST_CORE_OUTPUT:'/outside/core'},encoding:'utf8'});
-    assert.notEqual(result.status,0);assert.match(result.stderr,/managed|transient/i);
+test('a second stable-output build refuses the existing checkout build lock', t => {
+    const f = fixture(t);
+    fs.mkdirSync(path.join(f.build, 'locks/linux.lock'), {recursive: true});
+    const result = f.run(testScript);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /lock/i);
+    assert.equal(fs.existsSync(path.join(f.build, 'linux/est-core')), false);
 });
-test('a second stable-output build refuses the existing build lock',t=>{
-    const f=fixture(t),release=f.paths.acquireLock('est-core','linux');t.after(release);
-    const result=spawnSync('bash',[script],{env:f.env,encoding:'utf8'});assert.notEqual(result.status,0);assert.match(result.stderr,/lock/i);
+for (const link of ['', 'runs', 'locks', 'linux', 'linux/est-core', 'linux/webrtc-peer']) {
+    test(`the core build refuses a symlink at build/${link}`, t => {
+        const f = fixture(t);
+        const outside = path.join(f.root, 'outside');
+        fs.mkdirSync(outside);
+        const pointsTo = link.includes('/') ? path.join(outside, 'binary') : outside;
+        const location = path.join(f.build, link);
+        fs.mkdirSync(path.dirname(location), {recursive: true});
+        fs.symlinkSync(pointsTo, location);
+        const result = f.run(testScript);
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, /symlink/i);
+        assert.deepEqual(fs.readdirSync(outside), []);
+    });
+}
+test('rebuilding an output with another hard link does not change the other file', t => {
+    const f = fixture(t);
+    const outside = path.join(f.root, 'keep');
+    fs.writeFileSync(outside, 'original');
+    fs.mkdirSync(path.join(f.build, 'linux'), {recursive: true});
+    fs.linkSync(outside, path.join(f.build, 'linux/est-core'));
+    const result = f.run(productionScript);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.readFileSync(outside, 'utf8'), 'original');
+    assert.notEqual(fs.readFileSync(path.join(f.build, 'linux/est-core'), 'utf8'), 'original');
 });
 test('custom test homes create private intermediate directories inside the managed namespace',t=>{
     const f=fixture(t),root=path.join(f.root,'override','nested'),old=process.env.EST_TEST_TMP;

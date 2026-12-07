@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-server_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+checkout=$(cd -L -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
+server_dir="$checkout/est-server"
 dist_dir="$server_dir/dist"
-source "$server_dir/../common/transient-paths.sh"
+source "$checkout/common/build-paths.sh"
 
 target=${TARGET_OS:-linux}
 case "$target" in
@@ -24,18 +25,21 @@ if [[ -e "$destination" || -L "$destination" ]]; then
     exit 1
 fi
 
-est_transient_prepare "$server_dir/.." est-server
-build_dir=$EST_TRANSIENT_RUN_DIR
+est_build_prepare "$server_dir"
+build_dir=$EST_BUILD_RUN_DIR
 mkdir -p -- "$dist_dir"
+cd -- "$server_dir"
 
 # Bundle the JavaScript and turn it into a Node single executable application (SEA) blob.
-node "$server_dir/node_modules/@vercel/ncc/dist/ncc/cli.js" \
+# ncc refreshes V8 caches beside its own scripts, including its loaders.
+cp -RL --reflink=auto -- "$server_dir/node_modules/@vercel/ncc" "$build_dir/ncc"
+node "$build_dir/ncc/dist/ncc/cli.js" \
     build "$server_dir/src/index.js" -o "$build_dir/bundle"
 
-node - <<'JS'
+node - "$build_dir" <<'JS'
 const fs = require('node:fs');
 const path = require('node:path');
-const buildDir = process.env.EST_TRANSIENT_RUN_DIR;
+const buildDir = process.argv[2];
 const config = {
     main: path.join(buildDir, 'bundle/index.js'),
     output: path.join(buildDir, 'sea.blob'),
@@ -46,7 +50,7 @@ JS
 node --experimental-sea-config "$build_dir/sea.json"
 
 # Embed the blob in a copy of the target platform's Node executable.
-temp_binary=$(mktemp -- "$dist_dir/.est-server-$target.XXXXXXXX")
+temp_binary=$(mktemp -- "$build_dir/est-server-$target.XXXXXXXX")
 trap 'rm -f -- "$temp_binary"' EXIT
 if [[ "$target" == linux ]]; then
     cp -- "$(command -v node)" "$temp_binary"

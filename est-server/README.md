@@ -71,7 +71,7 @@ For remote-use participants, `pairingTimeoutSeconds` also limits how long they c
 
 If you're running a `remote-use`-based study, prepare two things before inviting participants:
 
-1. **The study website:** Ask the person hosting the study to publish `est-gui/dist/web/` on your HTTPS site and connect it to `est-server`. They also need to replace the example addresses in `remote.iceServers` and `remote.turnUrls`, set the private `remote.turnSecret`, and open the ports in `remote.icePortRange`. The [networking guide](../deployment/README.md#networking) covers these steps.
+1. **The study website:** Ask the person hosting the study to extract `est-gui/dist/EffectStreamer-<version>-Web.zip` into your HTTPS site's document root and connect it to `est-server`. They also need to replace the example addresses in `remote.iceServers` and `remote.turnUrls`, set the private `remote.turnSecret`, and open the ports in `remote.icePortRange`. The [networking guide](../deployment/README.md#networking) covers these steps.
 2. **The Prolific study:** Set `prolific.studyId` and enter the four completion codes from Prolific under `prolific.completionCodes`: `completed`, `technicalFailure`, `partnerLeft`, and `waitingTimeout`. Use your own hostname in the study link below. If you use Prolific's secure links, also set `secureUrls`, the exact `externalStudyUrl`, `workspaceId`, and if applicable, `organisationId`. Manage payments in Prolific.
 
 ```text
@@ -110,7 +110,7 @@ If a participant disconnects mid-conversation, the same pair can repeat the cond
 
 ## Compilation
 
-Build `est-server` on Linux with Node 22.22.3 and npm 10.9.8. From the build checkout root, run `npm --prefix est-server ci`, then run the command for your target:
+Build `est-server` on Linux with Node 22.22.3 and npm 10.9.8. Intermediate files go under `est-server/build/` and the finished executable goes in `est-server/dist/`. From the checkout root, run `npm --prefix est-server ci`, then run the command for your target:
 
 | Target  | Command                                   | Output                           |
 | ------- | ----------------------------------------- | -------------------------------- |

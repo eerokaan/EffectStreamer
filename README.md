@@ -33,7 +33,7 @@ For details, see the [est-server setup instructions](est-server/README.md) and [
 **Remote-use:** Each participant joins the study through a web browser.
 
 1. Configure `est-server` using the [remote-use est-server example](est-server/est-server.config.remote.example.json).
-2. Copy the contents of `est-gui/dist/web/` to the study site's webserver HTTPS document root.
+2. Extract `est-gui/dist/EffectStreamer-<version>-Web.zip` into the study site's HTTPS document root.
 3. Follow the [deployment guide](deployment/README.md#networking) to set up the study's entry routes, WebSocket upgrades, DNS, TLS, and TURN.
 
 Runtime configuration belongs to the account running the application, not its installation directory:

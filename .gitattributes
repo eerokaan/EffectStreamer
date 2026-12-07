@@ -4,7 +4,7 @@ est-core/dist/** filter=lfs diff=lfs merge=lfs -text
 # EffectStreamer Server: Released executable binaries
 est-server/dist/est-server* filter=lfs diff=lfs merge=lfs -text
 
-# EffectStreamer GUI: Released installers
+# EffectStreamer GUI: Released artifacts for Linux, Windows and Web
 est-gui/dist/EffectStreamer* filter=lfs diff=lfs merge=lfs -text
 
 # EffectStreamer GUI: Bundled est-core and GStreamer

@@ -39,18 +39,18 @@ In the table below, `$est_core_files` is the directory containing the prepared `
 | `est-core` and plugin hashes | `$est_core_files/build-inputs.json` | `$est_core_files/build-inputs.json` | `est-core/` |
 | GStreamer runtime            | `$est_core_files/gst-lib`           | `$est_core_files/gst-lib`           | `est-core/` |
 
-Copy `gst-lib` recursively so that `est-core/gst-lib/` on the deployment machine contains the libraries, plugin scanner and plugins, including `libestnetsim.so` (Linux) or `libestnetsim.dll` (Windows). The SDK stays on the build machine.
+For either target, copy the contents of the fresh bundle directory, preserving relative paths. This includes the plugin scanner and `libestnetsim.so` (Linux) or `libestnetsim.dll` (Windows).
 
-Install the matching [configuration files](#configuration-files) under the running account's home directory. For a remote-use study with Ubuntu on the deployment machine, install `rsync` on both the build machine and the deployment machine. From the build checkout root, run the commands below. Replace `study@deployment-machine.com` with the SSH login for the account that will run `est-server` and set `est_core_files` to the location of your Linux `est-core` artifacts:
+Install the matching [configuration files](#configuration-files) under the running account's home directory. For a remote-use study with Ubuntu on the deployment machine, install `rsync` on both the build machine and the deployment machine. After running `bundle.sh` for Linux, run the commands below from the build checkout root. Replace `study@deployment-machine.com` with the SSH login for the account that will run `est-server`:
 
 ```bash
 deployment_machine=study@deployment-machine.com
-est_core_files="$HOME/est-artifacts/linux"
+est_core_files=est-gui/build/runtime
 
 ssh "$deployment_machine" 'mkdir -p "$HOME/est-server/est-core" "$HOME/effectstreamer"'
 
 rsync -a est-server/dist/est-server "$deployment_machine:est-server/"
-rsync -a "$est_core_files/" "$deployment_machine:est-server/est-core/"
+flock --shared "$(dirname -- "$est_core_files")" rsync -a "$est_core_files/" "$deployment_machine:est-server/est-core/"
 rsync -a --ignore-existing est-server/est-server.config.remote.example.json "$deployment_machine:effectstreamer/est-server.config.json"
 ```
 
@@ -90,11 +90,12 @@ est-server.exe
 
 ## Networking
 
-For **remote-use**, copy the contents of `est-gui/dist/web/` to a fresh document root on the HTTPS webserver. For example, on Linux, from the repository root:
+For remote-use, extract the web release ZIP into a fresh document root on the HTTPS webserver. For example, on Linux, from the repository root:
 
 ```bash
-sudo install -d -m 0755 /var/www/effectstreamer
-sudo cp -R est-gui/dist/web/. /var/www/effectstreamer/
+sudo mkdir -p /var/www/effectstreamer
+sudo chmod 755 /var/www/effectstreamer
+sudo unzip "est-gui/dist/EffectStreamer-*-Web.zip" -d /var/www/effectstreamer/
 ```
 
 The result must be `/var/www/effectstreamer/index.html`, with `assets/` and `audio/` beside it. Serve that index for `/` and `/experiment`, including entry URLs with query strings, without redirecting away the Prolific parameters. Keep configuration, credentials, certificates and results outside the document root.
@@ -103,7 +104,7 @@ On the same HTTPS origin, forward `/api/` (including recording uploads) and `/so
 
 Support Socket.IO polling and WebSocket upgrades, and allow 1 MiB upload chunks plus request framing. For nginx, include the example in the `http` context, set the hostname, document root and TLS paths, then run `sudo nginx -t` before reloading. Use valid certificates, HSTS, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; permit same-origin microphone/speaker selection.
 
-Use an existing compatible STUN/TURN service or the optional [coturn example](turnserver.example.conf). For coturn, copy it to private `turnserver.local.conf`, replace public IP/DNS/certificate paths and generate a private random `static-auth-secret`. Put the same value in `remote.turnSecret` in the private `est-server.config.json`, and set `remote.iceServers` and `remote.turnUrls` to the reachable service URLs. The template is not runnable as-is. Start coturn independently, for example `turnserver -c /absolute/path/to/turnserver.local.conf`; it can run elsewhere and use a different OS from the deployment machine. Arrange certificate renewal/reload for both HTTPS and TURN hostnames.
+Use an existing compatible STUN/TURN service or a custom one with the optional [coturn example](coturn.example.conf). For coturn, copy it to private `coturn.conf`, replace public IP/DNS/certificate paths and generate a private random `static-auth-secret`. Put the same value in `remote.turnSecret` in the private `est-server.config.json`, and set `remote.iceServers` and `remote.turnUrls` to the reachable service URLs. Start coturn independently, for example `turnserver -c /absolute/path/to/coturn.conf`; it can run elsewhere and use a different OS from the deployment machine. Arrange certificate renewal/reload for both HTTPS and TURN hostnames.
 
 | Port(s)         | Access        | Remote-use purpose                                      |
 | --------------- | ------------- | ------------------------------------------------------- |
@@ -114,7 +115,7 @@ Use an existing compatible STUN/TURN service or the optional [coturn example](tu
 | UDP 50000–59999 | Public        | `est-core` ICE range in the `est-server` example        |
 | UDP + TCP 3478  | Public        | STUN/TURN service                                       |
 | TCP 5349        | Public        | TURN over TLS                                           |
-| UDP 60000–60999 | Public        | Coturn relay allocation range in the optional template  |
+| UDP 60000–60999 | Public        | coturn relay allocation range in the optional template  |
 
 ## Compilation
 
@@ -144,17 +145,13 @@ Check that the desktop app finds the microphones and outputs through ALSA on Lin
 
 ## Temporary files
 
-You can remove intermediate build files, caches, and generated test fixtures and reports when you're finished using them. Each checkout and test run has its own temporary files. Their location depends on where you run the tools:
+Build intermediates live in each component's `build/` directory in the checkout. The standalone runtime bundle is `est-gui/build/runtime/`. Keep the GUI packaging icons and other tracked assets in `est-gui/build/` when cleaning generated files.
 
-- **Linux:** `/tmp/effectstreamer/<user>/<checkout-or-installation>/<component>/`. This also applies when you build for Windows on Linux.
+Runtime caches and test scratch files use the system temporary directory:
+
+- **Linux:** `/tmp/effectstreamer/<user>/<checkout-or-installation>/<component>/`.
 - **Native Windows:** the `effectstreamer` folder inside the system temporary directory.
 
 Use permanent storage for recordings, study results, configuration, and credentials, as well as installed dependencies, SDKs, and finished `dist` packages. After cleanup, the tools recreate their temporary directories. Rebuild any compiled files you need before testing or packaging again.
 
-Your operating system decides what gets cleared at reboot. EffectStreamer doesn't install a cleanup service. On Linux systems that use systemd, an administrator can enable cleanup at boot by installing the [tmpfiles rule](tmpfiles.example.conf) from the repository root:
-
-```bash
-sudo install -m 0644 deployment/tmpfiles.example.conf /etc/tmpfiles.d/effectstreamer.conf
-```
-
-The rule clears the temporary files only when systemd runs removal in boot mode. Don't run `systemd-tmpfiles --remove --boot` while a build or experiment is running. Windows cleanup is managed separately.
+Your operating system decides which system temporary files are cleared at reboot.

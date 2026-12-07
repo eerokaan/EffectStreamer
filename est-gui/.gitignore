@@ -1,10 +1,17 @@
 # ===== DIRECTORIES ===============
 node_modules/
 build/**/gst-lib/
+/build/runtime/
+/build/.est-bundle.*/
+/build/app/
+/build/cache/
+/build/runs/
+/build/locks/
 out/
 
-# Ignore generated distributions (web/, linux/, win/); retain legacy binaries.
+# ===== PARTIAL DIRECTORIES ===============
 dist/*
+!dist/EffectStreamer*.zip
 !dist/EffectStreamer*.AppImage
 !dist/EffectStreamer*.exe
 

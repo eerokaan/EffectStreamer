@@ -3,10 +3,11 @@ import { defineConfig } from "electron-vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import {createRequire} from 'node:module';
-const {checkoutPaths}=createRequire(import.meta.url)('../common/transient-paths.cjs');
-const paths=checkoutPaths(),source=import.meta.dirname;
-const output=part=>paths.directory('est-gui','app','out',part);
-const cache=part=>paths.directory('est-gui','cache','vite-'+part);
+const {buildDirectory}=createRequire(import.meta.url)('./build_scripts/io-filestructure.cjs');
+const source=import.meta.dirname;
+const output=part=>buildDirectory('app','out',part);
+const cache=part=>buildDirectory('cache','vite-'+part);
+const watch = {ignored: [resolve(source, 'build').replaceAll('\\', '/') + '/**']};
 
 export default defineConfig({
     main: {
@@ -22,6 +23,7 @@ export default defineConfig({
         }
     },
     renderer: {
+        server: {watch},
         cacheDir:cache('renderer'), publicDir: resolve(source, "src/shared/public"),
         build: {
             outDir:output('renderer'),emptyOutDir:true,

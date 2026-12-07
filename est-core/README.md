@@ -176,7 +176,7 @@ There are two important factors to consider, before starting:
 
 ```
 sudo apt-get update
-sudo apt-get install python3 python3-venv git build-essential meson gcc-mingw-w64-x86-64-posix
+sudo apt-get install python3 python3-venv git build-essential meson gcc-mingw-w64-x86-64-posix rsync
 ```
 
 ### Step 2) Build GStreamer SDK
@@ -236,33 +236,25 @@ With the chosen target set, compile `est-core`:
 bash build_scripts/build.sh
 ```
 
-From `est-core/` on the Linux build host, print the default output path for either target without creating any files:
+The default outputs are `est-core/build/linux/est-core` and `est-core/build/win/est-core.exe`, relative to the checkout root. An `EST_CORE_OUTPUT` override must stay inside `est-core/build/`. Build locks reject concurrent writes to the same target. The standalone C build does not require Node.js and can run from any working directory.
 
-```bash
-bash ../common/transient-paths.sh path est-core build linux est-core
-bash ../common/transient-paths.sh path est-core build win est-core.exe
-```
-
-Both outputs are under `/tmp/effectstreamer/<user>/<checkout>/est-core/build/`. `EST_CORE_OUTPUT` and the test-home override `EST_TEST_TMP` must remain inside this checkout's managed temporary namespace. Build locks reject concurrent writes to the same target. The standalone C build does not require Node.js, can run from any working directory, and never copies or deletes SDK/runtime inputs.
-
-Prefer the script above to hand-maintained compiler commands: it includes the standalone transient-cache initializer and directs compiler scratch into the managed tree. The executable initializes its own temporary/GStreamer registry paths before GStreamer starts, even without a Node host. WAV destinations remain persistent; native recordings write directly to their WAV filenames and are finalized during normal shutdown, not atomically renamed.
+The script also directs compiler scratch into `est-core/build/`. At runtime, the executable initializes its own temporary/GStreamer registry paths before GStreamer starts, even without a Node host. WAV destinations remain persistent; native recordings write directly to their WAV filenames and are finalized during normal shutdown, not atomically renamed.
 
 ### Step 4) Bundle EffectStreamer NetSim Plugin
 
 GStreamer loads the custom `estnetsim` plugin at runtime. Set `EST_NETSIM_PLUGIN` to the absolute path of `libestnetsim.so` (Linux) or `libestnetsim.dll` (Windows), built for the same SDK and architecture as `est-core`.
 
-From `est-core/`, keep `TARGET_OS` and `SDK` set as in Step 3. Use Node to copy the compiled `est-core` executable and its runtime into a new directory:
+From `est-core/`, keep `TARGET_OS` and `SDK` set as in Step 3 and run:
 
 ```bash
-est_core_files="$HOME/est-artifacts/$TARGET_OS"
-node build_scripts/stage-runtime.cjs "$est_core_files"
+bash build_scripts/bundle.sh
 ```
 
-The directory contains `est-core` (or `est-core.exe`), the `gst-lib/` runtime including the plugin scanner and `estnetsim`, and `build-inputs.json` with the `est-core` and plugin hashes. The assembler refuses to overwrite an existing directory. For use with `est-server`, follow the [deployment instructions](../deployment/README.md#deployment) to copy these files to the deployment host.
+The output is `est-gui/build/runtime/` at the checkout root for both targets. Once the new bundle is ready, the script replaces **only `runtime/`**, including any files you added there. The new directory contains `est-core` (or `est-core.exe`), `gst-lib/` with the plugin scanner and `estnetsim`, and `build-inputs.json` with the executable and plugin hashes.
 
 ### Step 5) Run est-core
 
-Run the commands below from the directory containing the prepared `est-core` executable and `gst-lib/`. Transfer the complete assembled runtime; its SDK library aliases are dereferenced so they do not point back to the build host. Removing temporary build/cache files does not remove this final distribution or persistent recordings.
+Run the commands below from the directory containing the prepared `est-core` executable and `gst-lib/` (`est-gui/build/runtime/` on the build host). Copy the bundle before bundling another target. The SDK library aliases are dereferenced so the copy does not point back to the build host.
 
 #### Linux
 

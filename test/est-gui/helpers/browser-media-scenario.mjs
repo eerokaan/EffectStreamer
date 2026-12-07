@@ -7,6 +7,7 @@ import path from "node:path";
 import { analyzeTone, decodePcmWav } from './audio-signal.mjs';
 const require = createRequire(import.meta.url);
 const {checkoutPaths}=require('../../../common/transient-paths.cjs');
+const {corePath}=require('../../est-core/fixtures.cjs');
 const { createCoordinator } = require("../../../est-server/src/server.js");
 const { normalizeConfig } = require("../../../est-server/src/bootstraps/configManager.js");
 const { remoteConfig } = require("../../est-server/fixtures/config.js");
@@ -15,7 +16,7 @@ export async function withBrowserMedia({ browser, testInfo, diagnostics = proces
     if (diagnostics) testInfo.setTimeout(90000); // Bounded raw tracing adds overhead; normal acceptance stays at 60 s.
     const root = checkoutPaths().temporaryDirectory('est-gui','est-browser-media-');
     const config = normalizeConfig(remoteConfig());
-    Object.assign(config.remote, { coreExecutable: checkoutPaths().path('est-core','build','linux','est-core'), internalPortRange: [35100, 35199], icePortRange: [47000, 47499], playbackDrainMs: 20, startupTimeoutMs: 20000 });
+    Object.assign(config.remote, { coreExecutable: corePath(), internalPortRange: [35100, 35199], icePortRange: [47000, 47499], playbackDrainMs: 20, startupTimeoutMs: 20000 });
     const app = createCoordinator({ config, root });
     const vite = await createServer({ configFile: path.resolve("vite.web.config.mjs"), configLoader:'runner', server: { middlewareMode: true }, appType: "custom" });
     if (diagnostics) {

@@ -1,6 +1,7 @@
 # ===== DIRECTORIES ===============
 gst-sdk/
 gst-lib/
+/build/
 
 # ===== PARTIAL DIRECTORIES ===============
 dist/*

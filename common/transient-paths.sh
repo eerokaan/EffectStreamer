@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Source-build helper: deliberately does not require Node.js.
+# Source-build helper: Deliberately does not require Node.js
 est_transient_base() {
     local anchor hash
     anchor=$(cd -P -- "$1" && pwd -P) || return

@@ -1,6 +1,7 @@
 # ===== DIRECTORIES ===============
 node_modules/
 out/
+/build/
 
 # ===== PARTIAL DIRECTORIES ===============
 dist/*

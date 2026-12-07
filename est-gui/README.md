@@ -39,7 +39,7 @@ chmod +x ./*.AppImage
 
 ### Remote-use handling
 
-Ask the person hosting the study to copy the contents of `est-gui/dist/web/` to the study's HTTPS webserver document root. Both `/` and `/experiment` must open the study page and preserve the Prolific identifiers in the link. The [networking guide](../deployment/README.md#networking) explains how to connect the website to `est-server` and carry the conversation audio.
+Ask the person hosting the study to extract `est-gui/dist/EffectStreamer-<version>-Web.zip` into the study's HTTPS document root. Both `/` and `/experiment` must open the study page and preserve the Prolific identifiers in the link. The [networking guide](../deployment/README.md#networking) explains how to connect the website to `est-server` and carry the conversation audio.
 
 Send participants their Prolific study link. Each participant grants microphone access, checks the input level, listens to the full speech sample, and confirms they heard it. If the browser offers only the system default output, select the intended headphones in the computer's sound settings. After the questionnaire, participants wait for a partner.
 
@@ -47,9 +47,11 @@ Ask participants to leave the study tab open until they see their outcome. Closi
 
 ## Compilation
 
-If you have the packaged desktop app or website, you can skip this section. To build from source, use Node 22.22.3 and npm 10.9.8. On a fresh clone, download the study images with Git LFS. From the repository root, run `npm --prefix est-gui ci` to install the `est-gui` dependencies. Before rebuilding a target, move its existing output folder aside; the build won't overwrite it.
+If you have the packaged desktop app or website, you can skip this section. To build from source, use Node 22.22.3 and npm 10.9.8. On a fresh clone, download the study images with Git LFS. From the repository root, run `npm --prefix est-gui ci` to install the `est-gui` dependencies. All three builds write directly to `est-gui/dist/`. The version in each filename comes from `est-gui/package.json`. To rebuild the same target and version, move its existing release file aside; other releases can stay in place.
 
-For desktop builds, with bundled `est-core`, follow the [est-core build guide](../est-core/README.md#compilation) to prepare the Linux build machine. Export `SDK` and `EST_NETSIM_PLUGIN` as absolute paths to the GStreamer 1.28.7 SDK and custom `estnetsim` plugin for the target platform.
+GUI builds use `est-gui/build/app/` for the compiled Electron app, `cache/` for tool caches, and `runs/` for temporary build files. Keep `est-gui/build/` and `est-gui/dist/` on the same filesystem so a finished release can be published by renaming it.
+
+For desktop builds, follow the [est-core build guide](../est-core/README.md#compilation) to prepare the Linux build machine. Export `SDK` and `EST_NETSIM_PLUGIN` as absolute paths to the GStreamer 1.28.7 SDK and custom `estnetsim` plugin for the target platform. To package a runtime already prepared by `bundle.sh`, set `EST_GUI_CORE_RESOURCES` to the absolute path of `est-gui/build/runtime/`.
 
 ### Linux
 
@@ -60,7 +62,7 @@ TARGET_OS=linux bash est-core/build_scripts/build.sh
 npm --prefix est-gui run build:linux
 ```
 
-Copy the AppImage from `est-gui/dist/linux/` to each lab computer.
+Copy `est-gui/dist/EffectStreamer-<version>-Linux.AppImage` to each lab computer.
 
 ### Windows
 
@@ -73,7 +75,7 @@ TARGET_OS=win bash est-core/build_scripts/build.sh
 npm --prefix est-gui run build:win
 ```
 
-Copy the `.exe` installer from `est-gui/dist/win/` to each lab computer.
+Copy `est-gui/dist/EffectStreamer-<version>-Windows.exe` to each lab computer.
 
 ### Website
 
@@ -83,4 +85,4 @@ The browser version does not require a local `est-core` build. From the reposito
 npm --prefix est-gui run build:web
 ```
 
-Publish the files from `est-gui/dist/web/` as described under [Remote-use handling](#remote-use-handling).
+Extract `est-gui/dist/EffectStreamer-<version>-Web.zip` as described under [Remote-use handling](#remote-use-handling). The archive contains `index.html` at its root, alongside `assets/` and `audio/`.

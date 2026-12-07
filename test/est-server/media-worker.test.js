@@ -6,11 +6,12 @@ const dgram = require("node:dgram");
 const { once } = require("node:events");
 const { startCore } = require("../../common/core-process.cjs");
 const { checkoutPaths } = require("../../common/transient-paths.cjs");
+const { corePath } = require("../est-core/fixtures.cjs");
 const { PortAllocator } = require("../../est-server/src/media/PortAllocator.js");
 const { MediaWorker } = require("../../est-server/src/media/MediaWorker.js");
 const { RemoteMediaAdapter } = require("../../est-server/src/media/RemoteMediaAdapter.js");
 
-const executable = checkoutPaths().path('est-core','build','linux','est-core');
+const executable = corePath();
 const peerExecutable = path.join(path.dirname(executable), "webrtc-peer");
 function settings() { return { coreExecutable: executable, icePortRange: [46000, 46999], iceServers: [], playbackDrainMs: 10, startupTimeoutMs: 6000, stopTimeoutMs: 7000, jitterMs: 20 }; }
 function scope(id) { return { sessionId: "session-" + id, attemptId: "attempt-" + id, participants: ["a-" + id, "b-" + id] }; }

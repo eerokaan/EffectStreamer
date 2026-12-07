@@ -3,22 +3,24 @@ import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createCoordinator } from '../../../est-server/src/server.js';
-import { preview } from '../tools.mjs';
+import { releasePath } from '../../../est-gui/build_scripts/io-release.cjs';
+import { AdmZip, preview } from '../tools.mjs';
 
 const guiRoot = path.resolve(import.meta.dirname, '../../../est-gui');
-const outDir = path.join(guiRoot, 'dist/web');
+const archive = releasePath('web');
 
 export const test = base.extend({
     startProductionSite: async ({}, use, testInfo) => {
-        // Programmatic preview doesn't check for a missing build at startup.
-        await fs.access(path.join(outDir, 'index.html')).catch(cause => {
-            throw new Error('Production UI tests require est-gui/dist/web; run npm --prefix est-gui run build:web', { cause });
+        await fs.access(archive).catch(cause => {
+            throw new Error(`Missing ${archive}; run npm --prefix est-gui run build:web`, { cause });
         });
+        const outDir = testInfo.outputPath('web-site');
         // Keep recordings from failed runs in place, including on test timeout.
         const root = testInfo.outputPath('synthetic-failure-fixture');
         await fs.mkdir(root, { recursive: true });
         let app, host;
         try {
+            new AdmZip(archive).extractAllTo(outDir);
             await use(async config => {
                 app = createCoordinator({ config, root });
                 await app.ready;
@@ -35,6 +37,7 @@ export const test = base.extend({
         } finally {
             try { await app?.close(); } finally {
                 await host?.close();
+                await fs.rm(outDir, { recursive: true, force: true });
                 if (testInfo.status === testInfo.expectedStatus) await fs.rm(root, { recursive: true, force: true });
             }
         }

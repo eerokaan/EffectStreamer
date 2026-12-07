@@ -4,6 +4,7 @@ import path from "node:path";
 import dgram from "node:dgram";
 import { NativeAudioRuntime } from "../../est-gui/src/main/audio/native.js";
 import {checkoutPaths} from '../../common/transient-paths.cjs';
+import {corePath} from '../est-core/fixtures.cjs';
 
 it.skipIf(process.env.EST_NATIVE_INTEGRATION !== "1")("runs two native participants with four real core processes and separate WAVs", async () => {
     const root = checkoutPaths().temporaryDirectory('est-gui','est-native-pair-');
@@ -13,7 +14,7 @@ it.skipIf(process.env.EST_NATIVE_INTEGRATION !== "1")("runs two native participa
     await Promise.all(sockets.map(socket => new Promise(resolve => socket.close(resolve))));
     const participants = [0, 1].map(index => new NativeAudioRuntime({
         config: { audio: { backend: "native", devices: { source: "null", sink: "null" } } },
-        executable: checkoutPaths().path('est-core','build','linux','est-core'), platform: "linux", recordingRoot: root, setupSample: "unused"
+        executable: corePath(), platform: "linux", recordingRoot: root, setupSample: "unused"
     }));
     const scopes = ["person-a", "person-b"].map(participantId => ({ sessionId: "session-integration", attemptId: "attempt-1", participantId }));
     try {

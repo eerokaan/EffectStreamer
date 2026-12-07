@@ -8,13 +8,13 @@
     "company": "Quality and Usability Lab | TU Berlin",
     "scripts": {
         "dev:format": "prettier --write .",
-        "dev:lint": "node build_scripts/run.cjs lint",
-        "dev:run": "node build_scripts/run.cjs electron-dev",
-        "dev:preview": "node build_scripts/run.cjs electron-preview",
-        "build:run": "node build_scripts/run.cjs electron-build",
-        "build:web": "node build_scripts/run.cjs web-build",
-        "build:win": "node build_scripts/run.cjs package win",
-        "build:linux": "node build_scripts/run.cjs package linux"
+        "dev:lint": "node build_scripts/main.cjs lint",
+        "dev:run": "node build_scripts/main.cjs electron-dev",
+        "dev:preview": "node build_scripts/main.cjs electron-preview",
+        "build:run": "node build_scripts/main.cjs electron-build",
+        "build:web": "node build_scripts/main.cjs web-build",
+        "build:win": "node build_scripts/main.cjs package win",
+        "build:linux": "node build_scripts/main.cjs package linux"
     },
     "dependencies": {
         "@effectstreamer/common": "file:../common",
@@ -42,6 +42,7 @@
         "@electron-toolkit/eslint-config": "^2.1.0",
         "@electron-toolkit/eslint-config-prettier": "^3.0.0",
         "@vitejs/plugin-react": "^5.1.1",
+        "adm-zip": "^0.5.18",
         "electron": "^39.2.6",
         "electron-builder": "^26.0.12",
         "electron-vite": "^5.0.0",

@@ -202,8 +202,8 @@ test('core resource selection is automatic for source builds and packaged Linux/
     const {coreExecutable}=require('../../est-server/src/bootstraps/resources.js');
     assert.equal(coreExecutable({packaged:true,platform:'linux',executable:'/opt/study/est-server'}),'/opt/study/est-core/est-core');
     assert.equal(coreExecutable({packaged:true,platform:'win32',executable:'C:\\study\\est-server.exe'}),'C:\\study\\est-core\\est-core.exe');
-    assert.equal(coreExecutable({packaged:false,platform:'linux'}),checkoutPaths().path('est-core','build','linux','est-core'));
-    assert.equal(coreExecutable({packaged:false,platform:'win32'}),checkoutPaths().path('est-core','build','win','est-core.exe'));
+    assert.equal(coreExecutable({packaged:false,platform:'linux'}),path.resolve(__dirname,'../../est-core/build/linux/est-core'));
+    assert.equal(coreExecutable({packaged:false,platform:'win32'}),path.resolve(__dirname,'../../est-core/build/win/est-core.exe'));
     assert.equal(normalizeConfig(remoteConfig()).remote.coreExecutable,coreExecutable());
 });
 for(const mode of ['local','remote'])test(`${mode}-use server loads est-server.config.json from the account home`,t=>{

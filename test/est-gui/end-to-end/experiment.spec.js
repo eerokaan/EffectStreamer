@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 const require=createRequire(import.meta.url);
-const {checkoutPaths}=require('../../../common/transient-paths.cjs');
+const {corePath}=require('../../est-core/fixtures.cjs');
 const {normalizeConfig,publicBootstrap}=require('../../../est-server/src/bootstraps/configManager.js');
 const {iceArguments}=require('../../../est-server/src/media/MediaWorker.js');
 const {remoteConfig}=require('../../est-server/fixtures/config.js');
@@ -13,7 +13,7 @@ const tones=[440,660,880,1100];
 function acceptanceConfig(raw,env=process.env) {
     const config=normalizeConfig(raw);
     if(env.EST_ACCEPTANCE_ICE_SERVERS)config.remote.iceServers=JSON.parse(env.EST_ACCEPTANCE_ICE_SERVERS);
-    Object.assign(config.remote,{coreExecutable:env.EST_ACCEPTANCE_CORE||checkoutPaths().path('est-core','build','linux','est-core'),internalPortRange:[35400,35499],icePortRange:[48500,48999],playbackDrainMs:100,startupTimeoutMs:30000});
+    Object.assign(config.remote,{coreExecutable:env.EST_ACCEPTANCE_CORE||corePath(),internalPortRange:[35400,35499],icePortRange:[48500,48999],playbackDrainMs:100,startupTimeoutMs:30000});
     return config;
 }
 test('authenticated relay acceptance settings are injected without weakening public config validation',()=>{

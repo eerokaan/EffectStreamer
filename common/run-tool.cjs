@@ -9,6 +9,10 @@ function runTool(component, executable, args, {cwd, env: input = process.env} = 
         const metadata=require.resolve('eslint/package.json',{paths:[cwd || process.cwd()]});
         args=[path.join(path.dirname(metadata),'bin/eslint.js'),'--cache-location',paths.path(component,'cache','eslint'),...args];executable=process.execPath;
     }
+    return spawnTool(executable,args,{cwd,env});
+}
+
+function spawnTool(executable,args,{cwd,env}) {
     return new Promise((resolve,reject)=>{
         let child;
         const previous=process.umask(0o077);
@@ -27,4 +31,4 @@ if(require.main === module) {
     if(!component || !executable) {console.error('Usage: run-tool.cjs COMPONENT EXECUTABLE ARGS...');process.exitCode=1;}
     else runTool(component,executable,args).then(code=>{process.exitCode=code;}).catch(error=>{console.error(error.message);process.exitCode=1;});
 }
-module.exports={runTool};
+module.exports={runTool,spawnTool};

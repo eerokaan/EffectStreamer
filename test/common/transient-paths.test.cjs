@@ -17,16 +17,16 @@ function fixture(t) {
     t.after(() => fs.rmSync(root, {recursive:true, force:true}));
     return root;
 }
-test('checkout outputs are absolute and Bash agrees for paths containing spaces and Unicode', t => {
+test('checkout scratch paths are absolute and Bash agrees for paths containing spaces and Unicode', t => {
     const anchor = fixture(t), nested = path.join(anchor, 'a space ü'); fs.mkdirSync(nested);
     const {createTransientPaths} = policy();
     const paths = createTransientPaths({anchor:nested});
     const hash = createHash('sha256').update(fs.realpathSync(nested)).digest('hex').slice(0,16);
     assert.equal(paths.base, `/tmp/effectstreamer/uid-${process.getuid()}/${hash}`);
-    const expected = paths.base + '/est-core/build/linux/est-core';
-    assert.equal(paths.path('est-core','build','linux','est-core'), expected);
+    const expected = paths.base + '/est-core/cache/gstreamer';
+    assert.equal(paths.path('est-core','cache','gstreamer'), expected);
     const script = path.resolve(__dirname, '../../common/transient-paths.sh');
-    const result = spawnSync('bash',['-c','source "$1"; est_transient_path "$2" est-core build linux est-core','bash',script,nested], {cwd:'/',encoding:'utf8'});
+    const result = spawnSync('bash',['-c','source "$1"; est_transient_path "$2" est-core cache gstreamer','bash',script,nested], {cwd:'/',encoding:'utf8'});
     assert.equal(result.status, 0, result.stderr); assert.equal(result.stdout.trim(), expected);
     assert.notEqual(createTransientPaths({anchor}).base, paths.base);
     assert.notEqual(createTransientPaths({anchor:nested,userId:12345}).base, paths.base);

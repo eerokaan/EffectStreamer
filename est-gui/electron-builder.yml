@@ -4,9 +4,8 @@ copyright: Eero Kaan | Quality and Usability Lab | TU Berlin
 
 directories:
     buildResources: build
-    output: dist
 
-afterPack: ./build_scripts/afterPack.js
+afterPack: ./build_scripts/package-est-core.cjs
 
 linux:
     target:
