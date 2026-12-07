@@ -4,7 +4,7 @@ set -euo pipefail
 checkout=$(cd -L -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 server_dir="$checkout/est-server"
 dist_dir="$server_dir/dist"
-source "$checkout/common/build-paths.sh"
+source "$checkout/meta-common/build-paths.sh"
 
 target=${TARGET_OS:-linux}
 case "$target" in

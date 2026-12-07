@@ -71,7 +71,7 @@ For remote-use participants, `pairingTimeoutSeconds` also limits how long they c
 
 If you're running a `remote-use`-based study, prepare two things before inviting participants:
 
-1. **The study website:** Ask the person hosting the study to extract `est-gui/dist/EffectStreamer-<version>-Web.zip` into your HTTPS site's document root and connect it to `est-server`. They also need to replace the example addresses in `remote.iceServers` and `remote.turnUrls`, set the private `remote.turnSecret`, and open the ports in `remote.icePortRange`. The [networking guide](../deployment/README.md#networking) covers these steps.
+1. **The study website:** Ask the person hosting the study to extract `est-gui/dist/EffectStreamer-<version>-Web.zip` into your HTTPS site's document root and connect it to `est-server`. They also need to replace the example addresses in `remote.iceServers` and `remote.turnUrls`, set the private `remote.turnSecret`, and open the ports in `remote.icePortRange`. The [networking guide](../meta-deployment/README.md#networking) covers these steps.
 2. **The Prolific study:** Set `prolific.studyId` and enter the four completion codes from Prolific under `prolific.completionCodes`: `completed`, `technicalFailure`, `partnerLeft`, and `waitingTimeout`. Use your own hostname in the study link below. If you use Prolific's secure links, also set `secureUrls`, the exact `externalStudyUrl`, `workspaceId`, and if applicable, `organisationId`. Manage payments in Prolific.
 
 ```text
@@ -80,7 +80,7 @@ https://study.example.org/?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%
 
 ## Usage
 
-For a new installation, follow the [deployment guide](../deployment/README.md#deployment) to copy `est-server`, `est-core` and the GStreamer runtime into place. Then open a terminal in the installation directory and run the command for your platform.
+For a new installation, follow the [deployment guide](../meta-deployment/README.md#deployment) to copy `est-server`, `est-core` and the GStreamer runtime into place. Then open a terminal in the installation directory and run the command for your platform.
 
 **Linux:**
 
@@ -96,7 +96,7 @@ set "EST_SERVER_TYPE=harness"
 est-server.exe
 ```
 
-`est-server` checks the configuration at startup. If it reports an invalid setting or pre-test questionnaire field, correct your copy of `est-server.config.json` and start it again. Once it's running, try a full session with two participants before recruitment. The [trial checklist](../deployment/README.md#verification) covers audio, ratings, and recording collection.
+`est-server` checks the configuration at startup. If it reports an invalid setting or pre-test questionnaire field, correct your copy of `est-server.config.json` and start it again. Once it's running, try a full session with two participants before recruitment. The [trial checklist](../meta-deployment/README.md#verification) covers audio, ratings, and recording collection.
 
 For the next lab-use pair, finish the current session, then close and relaunch both `est-gui` desktop clients. Leave the enrollment and results files in place so an unfinished session can resume and a finished one stays on record.
 

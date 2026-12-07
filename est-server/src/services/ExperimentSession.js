@@ -1,5 +1,5 @@
 const { randomUUID, createHash } = require("node:crypto");
-const { validateEnvelope, EVENTS } = require("@effectstreamer/common");
+const { validateEnvelope, EVENTS } = require("@effectstreamer/meta-common");
 const { views } = require("../bootstraps/views.js");
 const { ServerState } = require("./ServerState.js");
 const { ClientRegistry } = require("./ClientRegistry.js");

@@ -27,7 +27,7 @@ export default defineConfig({
         cacheDir:cache('renderer'), publicDir: resolve(source, "src/shared/public"),
         build: {
             outDir:output('renderer'),emptyOutDir:true,
-            commonjsOptions: { include: [/node_modules/, /[/\\]common[/\\]/] },
+            commonjsOptions: { include: [/node_modules/, /[/\\]meta-common[/\\]/] },
             rollupOptions: {
                 input: {
                     windowMain: resolve(source, "./src/renderer/windowMain.html")

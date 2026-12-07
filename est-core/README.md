@@ -125,7 +125,7 @@ In a remote experiment, participants open the study in their browser and use the
 | `--stun-server`      | Both     | None      | Discover a reachable address; Use `stun://host:port`      |
 | `--turn-server`      | Both     | None      | Relay media when needed; Repeat for up to eight servers   |
 
-For a managed remote experiment, set the browser connection ports and STUN/TURN services in the [est-server remote configuration](../est-server/README.md#remote-use-definitions). The [networking guide](../deployment/README.md#networking) lists which ports browsers need to reach and which should stay private.
+For a managed remote experiment, set the browser connection ports and STUN/TURN services in the [est-server remote configuration](../est-server/README.md#remote-use-definitions). The [networking guide](../meta-deployment/README.md#networking) lists which ports browsers need to reach and which should stay private.
 
 ### Diagnosing with est-core
 

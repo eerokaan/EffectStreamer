@@ -1,7 +1,0 @@
-# ===== DIRECTORIES ===============
-turn-certs/
-
-# ===== FILES ===============
-.env
-est-server.config.json
-turnserver.local.conf

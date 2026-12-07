@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { writeFileDirect } = require("@effectstreamer/common/direct-write");
-const { identifier } = require("@effectstreamer/common");
+const { writeFileDirect } = require("@effectstreamer/meta-common/direct-write");
+const { identifier } = require("@effectstreamer/meta-common");
 
 class SessionStore {
     constructor(root) {

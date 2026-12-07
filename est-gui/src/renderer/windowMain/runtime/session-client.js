@@ -1,4 +1,4 @@
-import protocol from "@effectstreamer/common";
+import protocol from "@effectstreamer/meta-common";
 
 export function createSessionClient({ transport, participantId, onSnapshot = () => {}, onCommand = () => {}, onError = () => {}, timeoutMs = 10000 }) {
     const { EVENTS } = protocol;

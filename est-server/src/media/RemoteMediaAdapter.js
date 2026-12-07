@@ -2,7 +2,7 @@ const { spawn } = require("node:child_process");
 const { randomUUID, createHmac } = require("node:crypto");
 const { isSea } = require("node:sea");
 const path = require("node:path");
-const { EVENTS } = require("@effectstreamer/common");
+const { EVENTS } = require("@effectstreamer/meta-common");
 const { workerRequestTimeoutMs, WORKER_EXIT_TIMEOUT_MS } = require("../bootstraps/runtimePolicy.js");
 
 class RemoteMediaAdapter {

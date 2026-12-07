@@ -1,5 +1,5 @@
 import fs from "node:fs/promises";
-import { writeFileDirect } from "@effectstreamer/common/direct-write";
+import { writeFileDirect } from "@effectstreamer/meta-common/direct-write";
 
 export async function loadLocalEnrollment({ url, identity, ipAddress, operatingSystem, credentialsPath }) {
     let saved;

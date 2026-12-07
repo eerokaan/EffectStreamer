@@ -3,7 +3,7 @@ const os = require("node:os");
 const path = require("node:path");
 const express = require("express");
 const { Server } = require("socket.io");
-const { EVENTS } = require("@effectstreamer/common");
+const { EVENTS } = require("@effectstreamer/meta-common");
 const { SessionRegistry } = require("./services/SessionRegistry.js");
 const { EnrollmentStore } = require("./services/EnrollmentStore.js");
 const { registerEnrollmentRoutes } = require("./routes/enrollment.js");
@@ -12,7 +12,7 @@ const { registerRecordingRoutes } = require("./routes/recordings.js");
 const { Prolific } = require("./services/Prolific.js");
 const { AdmissionFlow } = require("./services/AdmissionFlow.js");
 const { RecoveryPolicy } = require("./services/RecoveryPolicy.js");
-const {createTransientPaths}=require('@effectstreamer/common/transient-paths');
+const {createTransientPaths}=require('@effectstreamer/meta-common/transient-paths');
 
 function createCoordinator({ config, root = path.join(os.homedir(), "effectstreamer", "sessions") }) {
     const release=createTransientPaths({anchor:root}).acquireProcessLock('est-server','results');

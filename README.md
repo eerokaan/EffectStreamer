@@ -34,7 +34,7 @@ For details, see the [est-server setup instructions](est-server/README.md) and [
 
 1. Configure `est-server` using the [remote-use est-server example](est-server/est-server.config.remote.example.json).
 2. Extract `est-gui/dist/EffectStreamer-<version>-Web.zip` into the study site's HTTPS document root.
-3. Follow the [deployment guide](deployment/README.md#networking) to set up the study's entry routes, WebSocket upgrades, DNS, TLS, and TURN.
+3. Follow the [deployment guide](meta-deployment/README.md#networking) to set up the study's entry routes, WebSocket upgrades, DNS, TLS, and TURN.
 
 Runtime configuration belongs to the account running the application, not its installation directory:
 
@@ -53,7 +53,7 @@ Remote-use transport uses Opus/SRTP; experimental packet loss is applied to the 
 
 ## Automated tests
 
-Automated suites, fixtures, test dependencies and runner configurations live in [`test/`](test/README.md), separate from the application components. See its README for setup, native build prerequisites and per-component commands.
+Automated suites, fixtures, test dependencies and runner configurations live in [`meta-test/`](meta-test/README.md), separate from the application components. See its README for setup, native build prerequisites and per-component commands.
 
 ## Contact Info
 

@@ -3,10 +3,10 @@ import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import protocol from "@effectstreamer/common";
+import protocol from "@effectstreamer/meta-common";
 import { normalizeAudioConfig } from "../lib/clientConfig.js";
-import managedCore from "@effectstreamer/common/core-process";
-import { writeFileDirect } from "@effectstreamer/common/direct-write";
+import managedCore from "@effectstreamer/meta-common/core-process";
+import { writeFileDirect } from "@effectstreamer/meta-common/direct-write";
 import { uploadRecording } from "../../shared/recording-transfer.js";
 
 const execute = promisify(execFile);

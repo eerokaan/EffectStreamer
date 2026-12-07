@@ -1,4 +1,4 @@
-const { object } = require("@effectstreamer/common");
+const { object } = require("@effectstreamer/meta-common");
 function validatePretestAnswers(fields, answers) {
     object(answers, "questionnaire answers");const result = {};
     if (Object.keys(answers).some(name => !fields.some(field => field.name === name))) throw new Error("Unknown questionnaire field");

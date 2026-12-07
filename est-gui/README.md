@@ -39,7 +39,7 @@ chmod +x ./*.AppImage
 
 ### Remote-use handling
 
-Ask the person hosting the study to extract `est-gui/dist/EffectStreamer-<version>-Web.zip` into the study's HTTPS document root. Both `/` and `/experiment` must open the study page and preserve the Prolific identifiers in the link. The [networking guide](../deployment/README.md#networking) explains how to connect the website to `est-server` and carry the conversation audio.
+Ask the person hosting the study to extract `est-gui/dist/EffectStreamer-<version>-Web.zip` into the study's HTTPS document root. Both `/` and `/experiment` must open the study page and preserve the Prolific identifiers in the link. The [networking guide](../meta-deployment/README.md#networking) explains how to connect the website to `est-server` and carry the conversation audio.
 
 Send participants their Prolific study link. Each participant grants microphone access, checks the input level, listens to the full speech sample, and confirms they heard it. If the browser offers only the system default output, select the intended headphones in the computer's sound settings. After the questionnaire, participants wait for a partner.
 

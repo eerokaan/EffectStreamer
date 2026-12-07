@@ -1,4 +1,4 @@
-const { EVENTS } = require("@effectstreamer/common");
+const { EVENTS } = require("@effectstreamer/meta-common");
 
 class RecoveryPolicy {
     constructor({ config, registry, now = Date.now }) {

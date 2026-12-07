@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# test/est-core/build.sh sources this script to build its peer with the same
+# meta-test/est-core/build.sh sources this script to build its peer with the same
 # compiler, flags, and output lock as the application.
 set -euo pipefail
 
 checkout=$(cd -L -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 root="$checkout/est-core"
-source "$checkout/common/build-paths.sh"
+source "$checkout/meta-common/build-paths.sh"
 
 target=${TARGET_OS:-linux}
 case "$target" in
@@ -72,8 +72,8 @@ if [[ "$target" == linux ]]; then
     link_flags=("-Wl,-rpath-link,$sdk_lib" '-Wl,-rpath,$ORIGIN/gst-lib/x86_64-linux-gnu/lib')
 fi
 
-source_dir="$root/est-src"
-cjson_dir="$root/est-deps/cJSON"
+source_dir="$root/src"
+cjson_dir="$root/deps/cJSON"
 sources=(
     "$source_dir/main.c"
     "$source_dir/transient.c"

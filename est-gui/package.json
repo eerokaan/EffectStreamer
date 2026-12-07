@@ -17,7 +17,7 @@
         "build:linux": "node build_scripts/main.cjs package linux"
     },
     "dependencies": {
-        "@effectstreamer/common": "file:../common",
+        "@effectstreamer/meta-common": "file:../meta-common",
         "@electron-toolkit/preload": "^3.0.2",
         "@electron-toolkit/utils": "^4.0.0",
         "@hookform/resolvers": "^5.2.2",

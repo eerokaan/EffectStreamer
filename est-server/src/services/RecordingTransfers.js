@@ -1,8 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
-const { writeFileDirect } = require("@effectstreamer/common/direct-write");
-const { identifier, validateManifest } = require("@effectstreamer/common");
+const { writeFileDirect } = require("@effectstreamer/meta-common/direct-write");
+const { identifier, validateManifest } = require("@effectstreamer/meta-common");
 
 async function syncDirectory(directory) {
     // Windows does not expose POSIX directory fsync through Node.

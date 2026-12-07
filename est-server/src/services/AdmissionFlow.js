@@ -1,4 +1,4 @@
-const { validateEnvelope, EVENTS } = require("@effectstreamer/common");
+const { validateEnvelope, EVENTS } = require("@effectstreamer/meta-common");
 const { validatePretestAnswers } = require("./ParticipantResponses.js");
 
 class AdmissionFlow {

@@ -3,7 +3,7 @@ import fs from "fs";
 import net from "net";
 import path from "path";
 import { normalizeAudioConfig, serverUrl, validateKeys } from "./clientConfig.js";
-import { writeFileDirect } from "@effectstreamer/common/direct-write";
+import { writeFileDirect } from "@effectstreamer/meta-common/direct-write";
 
 const configFileName = "est-gui.config.json";
 const clientIdPattern = /^[A-Za-z0-9_-]{1,64}$/;

@@ -1,8 +1,8 @@
 import { spawn } from "child_process";
 import { StringDecoder } from "string_decoder";
 import path from "path";
-import managedCore from "@effectstreamer/common/core-process";
-import {coreEnvironment} from "@effectstreamer/common/core-environment";
+import managedCore from "@effectstreamer/meta-common/core-process";
+import {coreEnvironment} from "@effectstreamer/meta-common/core-environment";
 
 const coreReadyTimeoutMs = 10000;
 const coreStopTimeoutMs = 5000;

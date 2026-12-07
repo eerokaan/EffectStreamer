@@ -1,8 +1,8 @@
 const { EventEmitter } = require("node:events");
 const { randomUUID } = require("node:crypto");
-const { startCore } = require("@effectstreamer/common/core-process");
-const { identifier } = require("@effectstreamer/common");
-const { coreEnvironment } = require("@effectstreamer/common/core-environment");
+const { startCore } = require("@effectstreamer/meta-common/core-process");
+const { identifier } = require("@effectstreamer/meta-common");
+const { coreEnvironment } = require("@effectstreamer/meta-common/core-environment");
 
 function iceArguments(servers) {
     const args = [];

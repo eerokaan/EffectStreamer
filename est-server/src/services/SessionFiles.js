@@ -1,8 +1,8 @@
 const os = require("os");
 const path = require("path");
 const fs = require("fs");
-const { writeFileDirectSync } = require("@effectstreamer/common/direct-write");
-const { identifier } = require("@effectstreamer/common");
+const { writeFileDirectSync } = require("@effectstreamer/meta-common/direct-write");
+const { identifier } = require("@effectstreamer/meta-common");
 const { formatConditionDirName } = require("../utils/format.js");
 const { isSafeFilename } = require("../utils/filenames.js");
 

@@ -11,7 +11,7 @@ export default defineConfig({
     root:resolve(import.meta.dirname, 'src/web'), publicDir:resolve(import.meta.dirname, 'src/shared/public'),
     cacheDir:buildDirectory('cache','vite-web'),
     // Linked CommonJS contracts change in place without a lockfile/version bump.
-    optimizeDeps: { include: ["@effectstreamer/common"], force: true },
+    optimizeDeps: { include: ["@effectstreamer/meta-common"], force: true },
     plugins: [react(), tailwindcss(), {
         name: 'explicit-web-output',
         apply: 'build',
@@ -20,5 +20,5 @@ export default defineConfig({
         }
     }, process.env.EST_GUI_WEB_RELEASE === '1' && require('./build_scripts/package-est-gui-web.cjs')()],
     resolve: { alias: { "/src/renderer/windowMain": renderer, "@": renderer, "@runtime-platform": resolve(renderer, "runtime/browser.js") } },
-    build: { emptyOutDir:false, commonjsOptions: { include: [/node_modules/, /[/\\]common[/\\]/] } }
+    build: { emptyOutDir:false, commonjsOptions: { include: [/node_modules/, /[/\\]meta-common[/\\]/] } }
 });
