@@ -10,7 +10,7 @@ const { LD_LIBRARY_PATH, GST_PLUGIN_SYSTEM_PATH, GST_PLUGIN_PATH, ...browserEnv 
 export default defineConfig({
     outputDir:path.join(run,'test-results'),
     reporter:[['list'],['html',{outputFolder:path.join(run,'playwright-report'),open:'never'}]],
-    testDir: "./e2e", testMatch: /(?:browser-media|remote-flow)\.spec\.mjs$/, timeout: 60000, workers: 1,
+    testDir: "./end-to-end", testMatch: /(?:browser-media|remote-flow)\.spec\.mjs$/, timeout: 60000, workers: 1,
     use: { headless: true, launchOptions: { env: browserEnv } },
     projects: [
         { name: "chromium", use: { browserName: "chromium" } },

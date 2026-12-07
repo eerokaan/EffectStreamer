@@ -37,14 +37,14 @@ function bin(name,key=name) {
     return path.resolve(path.dirname(metadata),typeof pkg.bin==='string'?pkg.bin:pkg.bin[key]);
 }
 async function runTests(command,args=[],{spawnTool}={}) {
-    const gui=['est-gui','e2e','audio-tests'].includes(command),component=gui?'est-gui':command;
+    const gui=['est-gui','end-to-end','audio-tests'].includes(command),component=gui?'est-gui':command;
     if(!gui && !['common','est-core','est-server'].includes(command))throw new Error('Unknown test command: '+command);
     if(gui)validateGuiArguments(command,args);else validateNodeArguments(args);
     const env=testEnvironment(component);
     const spawn=spawnTool || ((executable,argv,options)=>runTool(component,executable,argv,options));
     if(gui) {
         env.PLAYWRIGHT_HTML_OUTPUT_DIR=path.join(env.EST_TRANSIENT_RUN_DIR,'playwright-report');
-        const config=path.join(__dirname,'est-gui',command==='est-gui'?'vitest.config.mjs':command==='e2e'?'playwright.config.mjs':'playwright.audio.config.mjs');
+        const config=path.join(__dirname,'est-gui',command==='est-gui'?'vitest.config.mjs':command==='end-to-end'?'playwright.config.mjs':'playwright.audio.config.mjs');
         const argv=command==='est-gui'?[bin('vitest'),'--config',config,'--configLoader','runner',...args]:[bin('@playwright/test','playwright'),'test','--config',config,...args];
         return await spawn(process.execPath,argv,{cwd:path.join(root,component),env});
     }

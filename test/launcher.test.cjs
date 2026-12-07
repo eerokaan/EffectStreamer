@@ -31,7 +31,7 @@ test('the test CLI is independent of caller cwd',()=>{
     const result=spawnSync(process.execPath,[path.join(__dirname,'run.cjs'),'common','--test-name-pattern','shared helpers can be loaded'],{cwd:'/',env,encoding:'utf8'});
     assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/shared helpers can be loaded/);
 });
-for(const [command,config,filter] of [['est-gui','vitest.config.mjs',['--run','-t','a space ü']],['e2e','playwright.config.mjs',['--project','chromium']],['audio-tests','playwright.audio.config.mjs',['--list']]]) {
+for(const [command,config,filter] of [['est-gui','vitest.config.mjs',['--run','-t','a space ü']],['end-to-end','playwright.config.mjs',['--project','chromium']],['audio-tests','playwright.audio.config.mjs',['--list']]]) {
     test(`${command} selects its relocated config, managed artifacts, and test-owned binary`,async()=>{
         let call;
         const code=await launcher()(command,filter,{spawnTool:async(executable,args,options)=>{call={executable,args,...options};return 9;}});
@@ -43,7 +43,7 @@ for(const [command,config,filter] of [['est-gui','vitest.config.mjs',['--run','-
         if(command==='est-gui')assert.ok(call.args.includes('runner'));
     });
 }
-for(const [command,args] of [['est-gui',['--outputFile','/outside']],['est-gui',['--configLoader','bundle']],['e2e',['--output=/outside']],['audio-tests',['--config','/outside']],['est-gui',['--maxWorkers']]]) {
+for(const [command,args] of [['est-gui',['--outputFile','/outside']],['est-gui',['--configLoader','bundle']],['end-to-end',['--output=/outside']],['audio-tests',['--config','/outside']],['est-gui',['--maxWorkers']]]) {
     test(`${command} rejects unsafe or incomplete arguments ${args[0]}`,async()=>{
         await assert.rejects(launcher()(command,args,{spawnTool:async()=>assert.fail('must not spawn')}),/unsupported|managed/i);
     });

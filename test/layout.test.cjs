@@ -28,5 +28,5 @@ test('the private test package owns test dependencies and all suite entry points
     const pkg=require('./package.json');
     assert.equal(pkg.private,true);
     for(const name of ['vitest','@playwright/test','socket.io-client','@electron/asar'])assert.ok(pkg.devDependencies[name],name);
-    for(const name of ['test','test:layout','test:common','test:est-core','test:est-server','test:est-gui','test:e2e','test:audio-browser','build:core'])assert.ok(pkg.scripts[name],name);
+    for(const name of ['test','test:layout','test:common','test:est-core','test:est-server','test:est-gui','test:end-to-end','test:audio-browser','build:core'])assert.ok(pkg.scripts[name],name);
 });

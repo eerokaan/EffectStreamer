@@ -9,7 +9,7 @@
         "test:est-core": "node run.cjs est-core",
         "test:est-server": "node run.cjs est-server",
         "test:est-gui": "node run.cjs est-gui",
-        "test:e2e": "node run.cjs e2e",
+        "test:end-to-end": "node run.cjs end-to-end",
         "test:audio-browser": "node run.cjs audio-tests",
         "build:core": "bash est-core/build.sh"
     },

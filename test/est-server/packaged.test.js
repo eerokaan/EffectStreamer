@@ -8,7 +8,7 @@ const path=require('node:path');
 const net=require('node:net');
 const {remoteConfig}=require('./fixtures/config.js');
 const {checkoutPaths}=require('../../common/transient-paths.cjs');
-const packaged=process.env.EST_PACKAGED_SERVER;
+const packaged=process.env.EST_PACKAGED_SERVER_EXECUTABLE;
 function cleanEnv(home){return {HOME:home,USERPROFILE:home,PATH:'/no-external-node',EST_SERVER_TYPE:'media-worker'};}
 function message(child,predicate,timeout=20000){return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>finish(new Error('Packaged process message timeout')),timeout);
