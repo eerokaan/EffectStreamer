@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import dgram from "node:dgram";
 import { NativeAudioRuntime } from "../../est-gui/src/main/audio/native.js";
-import {checkoutPaths} from '../../meta-common/transient-paths.cjs';
+import {checkoutPaths} from '../../meta-common/paths-transient.cjs';
 import {corePath} from '../est-core/fixtures.cjs';
 
 it.skipIf(process.env.EST_NATIVE_INTEGRATION !== "1")("runs two native participants with four real core processes and separate WAVs", async () => {

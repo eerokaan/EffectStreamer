@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 vi.mock('electron',()=>({app:{getPath:vi.fn()}}));
 import {app} from 'electron';
 import {readGuiConfig,saveAudioDeviceIds} from '../../est-gui/src/main/lib/config.js';
-const require=createRequire(import.meta.url),{checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const require=createRequire(import.meta.url),{checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 
 function currentConfig(backend='native') {
     return {server:{url:'http://127.0.0.1:3000'},audio:{backend,devices:{source:'input',sink:'output'}},client:{identity:'client-a',ipAddress:'127.0.0.1'}};

@@ -5,7 +5,7 @@ const path=require('node:path');
 const {createHash}=require('node:crypto');
 const {RecordingTransfers}=require('../../est-server/src/services/RecordingTransfers.js');
 const {EffectStreamerCore}=require('../../est-server/src/services/EffectStreamerCore.js');
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 
 function wave(frames=8) {
     const bytes=Buffer.alloc(44+2*frames);bytes.write('RIFF');bytes.writeUInt32LE(bytes.length-8,4);bytes.write('WAVEfmt ',8);

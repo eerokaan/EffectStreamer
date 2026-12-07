@@ -4,7 +4,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {AdmZip,build,loadConfigFromFile} from './tools.mjs';
 import {clonedTooling} from './fixtures/cloned-tooling.mjs';
-const require=createRequire(import.meta.url),{checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const require=createRequire(import.meta.url),{checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 const project=path.resolve(import.meta.dirname,'../../est-gui');
 it('the browser entry uses shared public assets and a checkout-local Vite cache',async()=>{
     const {default:config}=await import('../../est-gui/vite.web.config.mjs');

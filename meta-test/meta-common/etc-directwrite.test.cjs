@@ -2,9 +2,9 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 function fixture(t) {const dir=checkoutPaths().temporaryDirectory('meta-common','direct-');t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;}
-function writers() {assert.ok(fs.existsSync(path.join(__dirname,'../../meta-common/direct-write.cjs')),'direct-write helpers must exist');return require('../../meta-common/direct-write.cjs');}
+function writers() {assert.ok(fs.existsSync(path.join(__dirname,'../../meta-common/etc-directwrite.cjs')),'direct write helpers must exist');return require('../../meta-common/etc-directwrite.cjs');}
 test('writes only to its destination and restricts private replacement permissions',async t=>{
     const {writeFileDirect,writeFileDirectSync}=writers(),root=fixture(t),file=path.join(root,'data.json');
     fs.writeFileSync(file,'old',{mode:0o644});

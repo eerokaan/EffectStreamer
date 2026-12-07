@@ -9,7 +9,7 @@ const {normalizeConfig}=require('../../est-server/src/bootstraps/configManager.j
 const {localConfig,remoteConfig,pretestAnswers}=require('./fixtures/config.js');
 const {SessionStore}=require('../../est-server/src/services/SessionStore.js');
 const {EnrollmentStore}=require('../../est-server/src/services/EnrollmentStore.js');
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 
 async function fixture(t,raw=localConfig()) {
     const root=checkoutPaths().temporaryDirectory('est-server','est-session-');

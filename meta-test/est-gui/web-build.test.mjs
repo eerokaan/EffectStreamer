@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-const {checkoutPaths}=createRequire(import.meta.url)('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=createRequire(import.meta.url)('../../meta-common/paths-transient.cjs');
 
 it("builds a publishable index with renderer styles, shared audio and no native modules", async ({onTestFinished}) => {
     const outDir=checkoutPaths().temporaryDirectory('est-gui','web-bundle-');

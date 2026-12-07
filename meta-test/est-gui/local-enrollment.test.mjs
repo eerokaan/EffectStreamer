@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {once} from 'node:events';
 import {loadLocalEnrollment} from '../../est-gui/src/main/lib/enrollment.js';
 const require=createRequire(import.meta.url);
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 const {createCoordinator}=require('../../est-server/src/server.js');
 const {normalizeConfig}=require('../../est-server/src/bootstraps/configManager.js');
 const {localConfig}=require('../est-server/fixtures/config.js');

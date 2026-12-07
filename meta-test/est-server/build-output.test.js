@@ -3,14 +3,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
-const {checkoutPaths} = require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths} = require('../../meta-common/paths-transient.cjs');
 
 function fixture(t) {
     const checkout = checkoutPaths().temporaryDirectory('est-server', 'build-');
     t.after(() => fs.rmSync(checkout, {recursive: true, force: true}));
     fs.chmodSync(checkout, 0o775);
     const script = path.join(checkout, 'est-server/build_scripts/build.sh');
-    for (const file of ['est-server/build_scripts/build.sh', 'meta-common/build-paths.sh']) {
+    for (const file of ['est-server/build_scripts/build.sh', 'meta-common/paths-build.sh']) {
         const copy = path.join(checkout, file);
         fs.mkdirSync(path.dirname(copy), {recursive: true});
         fs.copyFileSync(path.resolve(__dirname, '../..', file), copy);

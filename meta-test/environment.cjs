@@ -1,6 +1,6 @@
 const os=require('node:os');
 const path=require('node:path');
-const {checkoutPaths}=require('../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../meta-common/paths-transient.cjs');
 
 function testEnvironment(component,input=process.env) {
     const env=checkoutPaths().environment(component,input);

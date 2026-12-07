@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomBytes, randomUUID, createHash } = require("node:crypto");
-const { writeFileDirectSync } = require("@effectstreamer/meta-common/direct-write");
+const { writeFileDirectSync } = require("@effectstreamer/meta-common/etc-directwrite");
 
 function tokenHash(token) { return createHash("sha256").update(token).digest("hex"); }
 

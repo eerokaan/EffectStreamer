@@ -2,7 +2,7 @@ const {spawn,spawnSync} = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
 const dgram = require('node:dgram');
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 
 function corePath() { return path.resolve(__dirname, '../../est-core/build/linux/est-core'); }
 function runCli(args) { return spawnSync(corePath(),args,{encoding:'utf8',timeout:5000}); }

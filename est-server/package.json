@@ -8,8 +8,8 @@
     "company": "Quality and Usability Lab | TU Berlin",
     "scripts": {
         "dev:format": "prettier --write .",
-        "dev:lint": "node ../meta-common/run-tool.cjs est-server eslint --cache --fix .",
-        "dev:run": "EST_SERVER_TYPE=harness node ../meta-common/run-tool.cjs est-server node ./src/index.js",
+        "dev:lint": "node ../meta-common/etc-runtool.cjs est-server eslint --cache --fix .",
+        "dev:run": "EST_SERVER_TYPE=harness node ../meta-common/etc-runtool.cjs est-server node ./src/index.js",
         "build:linux": "TARGET_OS=linux bash ./build_scripts/build.sh",
         "build:win": "TARGET_OS=win bash ./build_scripts/build.sh"
     },

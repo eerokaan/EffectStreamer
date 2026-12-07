@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 const {normalizeConfig,publicBootstrap} = require('../../est-server/src/bootstraps/configManager.js');
 const {localConfig,remoteConfig} = require('./fixtures/config.js');
 

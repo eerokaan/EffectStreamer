@@ -3,8 +3,8 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const os = require('node:os');
 const { buildDirectory, temporaryDirectory, acquireBuildLock } = require('./io-filestructure.cjs');
-const { writeFileDirectSync } = require('../../meta-common/direct-write.cjs');
-const { spawnTool: spawnProcess } = require('../../meta-common/run-tool.cjs');
+const { writeFileDirectSync } = require('../../meta-common/etc-directwrite.cjs');
+const { spawnTool: spawnProcess } = require('../../meta-common/etc-runtool.cjs');
 const { releasePath, checkRelease, publishRelease } = require('./io-release.cjs');
 
 const projectDirectory = path.resolve(__dirname, '..');

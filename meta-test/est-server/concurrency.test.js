@@ -8,7 +8,7 @@ const {io:connect}=require('socket.io-client');
 const {createCoordinator}=require('../../est-server/src/server.js');
 const {normalizeConfig}=require('../../est-server/src/bootstraps/configManager.js');
 const {remoteConfig}=require('./fixtures/config.js');
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 const {corePath}=require('../est-core/fixtures.cjs');
 
 test('a crashed pair releases admission capacity without replacing partners or stopping the second worker',{timeout:30000},async t=>{

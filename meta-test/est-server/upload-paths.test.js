@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 const {RecordingTransfers}=require('../../est-server/src/services/RecordingTransfers.js');
 async function fixture(t) {
     const root=checkoutPaths().temporaryDirectory('est-server','upload-paths-');t.after(()=>fs.rmSync(root,{recursive:true,force:true}));

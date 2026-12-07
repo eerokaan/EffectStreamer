@@ -8,8 +8,8 @@ const {spawn}=require('node:child_process');
 const {once}=require('node:events');
 
 function policy() {
-    assert.ok(fs.existsSync(path.join(__dirname, '../../meta-common/transient-paths.cjs')), 'transient path policy must exist');
-    return require('../../meta-common/transient-paths.cjs');
+    assert.ok(fs.existsSync(path.join(__dirname, '../../meta-common/paths-transient.cjs')), 'transient path policy must exist');
+    return require('../../meta-common/paths-transient.cjs');
 }
 function fixture(t) {
     fs.mkdirSync('/tmp/effectstreamer', {recursive:true, mode:0o700});
@@ -25,7 +25,7 @@ test('checkout scratch paths are absolute and Bash agrees for paths containing s
     assert.equal(paths.base, `/tmp/effectstreamer/uid-${process.getuid()}/${hash}`);
     const expected = paths.base + '/est-core/cache/gstreamer';
     assert.equal(paths.path('est-core','cache','gstreamer'), expected);
-    const script = path.resolve(__dirname, '../../meta-common/transient-paths.sh');
+    const script = path.resolve(__dirname, '../../meta-common/paths-transient.sh');
     const result = spawnSync('bash',['-c','source "$1"; est_transient_path "$2" est-core cache gstreamer','bash',script,nested], {cwd:'/',encoding:'utf8'});
     assert.equal(result.status, 0, result.stderr); assert.equal(result.stdout.trim(), expected);
     assert.notEqual(createTransientPaths({anchor}).base, paths.base);
@@ -81,7 +81,7 @@ test('stable build locks fail clearly until their owner releases them', t => {
 test('process locks reject conflicting instances and recover after an owner dies',async t=>{
     const anchor=fixture(t),paths=policy().createTransientPaths({anchor});t.after(()=>fs.rmSync(paths.base,{recursive:true,force:true}));
     assert.equal(typeof paths.acquireProcessLock,'function','process-lifetime coordination must exist');
-    const source=path.resolve(__dirname,'../../meta-common/transient-paths.cjs');
+    const source=path.resolve(__dirname,'../../meta-common/paths-transient.cjs');
     const child=spawn(process.execPath,['-e',`const {createTransientPaths}=require(${JSON.stringify(source)});createTransientPaths({anchor:process.argv[1]}).acquireProcessLock('meta-common','profile');console.log('ready');setInterval(()=>{},10000);`,anchor],{stdio:['ignore','pipe','pipe']});
     t.after(()=>{if(child.exitCode===null && child.signalCode===null)child.kill('SIGKILL');});
     await once(child.stdout,'data');

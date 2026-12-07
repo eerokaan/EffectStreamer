@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {checkoutPaths}=require('../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../meta-common/paths-transient.cjs');
 
 test('production transient environments do not inject browser-test settings',()=>{
     assert.equal(checkoutPaths().environment('meta-common',{}).PLAYWRIGHT_BROWSERS_PATH,undefined);

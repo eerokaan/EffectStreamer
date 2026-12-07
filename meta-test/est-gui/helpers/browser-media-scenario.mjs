@@ -6,7 +6,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { analyzeTone, decodePcmWav } from './audio-signal.mjs';
 const require = createRequire(import.meta.url);
-const {checkoutPaths}=require('../../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../../meta-common/paths-transient.cjs');
 const {corePath}=require('../../est-core/fixtures.cjs');
 const { createCoordinator } = require("../../../est-server/src/server.js");
 const { normalizeConfig } = require("../../../est-server/src/bootstraps/configManager.js");

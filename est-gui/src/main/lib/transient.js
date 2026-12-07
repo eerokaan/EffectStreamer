@@ -1,5 +1,5 @@
 import path from 'node:path';
-import {createTransientPaths} from '@effectstreamer/meta-common/transient-paths';
+import {createTransientPaths} from '@effectstreamer/meta-common/paths-transient';
 
 export function configureTransientRuntime(app) {
     const profile=createTransientPaths({anchor:path.join(app.getPath('home'),'effectstreamer')});

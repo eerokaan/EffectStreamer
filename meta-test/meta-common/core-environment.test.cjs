@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {coreEnvironment}=require('../../meta-common/core-environment.cjs');
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 const {spawnSync}=require('node:child_process');
 
 test('bundled runtime overrides host plugin injection without changing the parent environment',t=>{

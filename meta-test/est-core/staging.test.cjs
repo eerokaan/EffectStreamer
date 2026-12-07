@@ -5,7 +5,7 @@ const path = require('node:path');
 const {execFile} = require('node:child_process');
 const {promisify} = require('node:util');
 const {createHash} = require('node:crypto');
-const {checkoutPaths} = require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths} = require('../../meta-common/paths-transient.cjs');
 const {runtimeFixture, runtimeCheckout} = require('./fixtures/runtime-sdk.cjs');
 
 const run = promisify(execFile);

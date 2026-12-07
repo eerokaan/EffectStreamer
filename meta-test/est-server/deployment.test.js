@@ -8,7 +8,7 @@ const {createCoordinator}=require('../../est-server/src/server.js');
 const {normalizeConfig}=require('../../est-server/src/bootstraps/configManager.js');
 const {remoteConfig}=require('./fixtures/config.js');
 const {spawnSync}=require('node:child_process');
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 
 for (const language of ['de','en']) test(`remote coordinator serves the ${language} public bootstrap and Socket.IO without hosting the UI`,async t=>{
     const root=checkoutPaths().temporaryDirectory('est-server','est-api-only-');

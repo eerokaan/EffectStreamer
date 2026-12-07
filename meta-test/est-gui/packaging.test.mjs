@@ -8,7 +8,7 @@ import {once} from 'node:events';
 import {getCoreSpawnOptions} from '../../est-gui/src/main/lib/coreProcess.js';
 import {clonedTooling} from './fixtures/cloned-tooling.mjs';
 const require=createRequire(import.meta.url),guiRequire=createRequire(new URL('../../est-gui/package.json',import.meta.url));
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 const {runtimeFixture,runtimeCheckout}=require('../est-core/fixtures/runtime-sdk.cjs');
 const {corePath}=require('../est-core/fixtures.cjs');
 

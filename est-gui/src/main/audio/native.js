@@ -6,7 +6,7 @@ import { createHash, randomUUID } from "node:crypto";
 import protocol from "@effectstreamer/meta-common";
 import { normalizeAudioConfig } from "../lib/clientConfig.js";
 import managedCore from "@effectstreamer/meta-common/core-process";
-import { writeFileDirect } from "@effectstreamer/meta-common/direct-write";
+import { writeFileDirect } from "@effectstreamer/meta-common/etc-directwrite";
 import { uploadRecording } from "../../shared/recording-transfer.js";
 
 const execute = promisify(execFile);

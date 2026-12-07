@@ -1,7 +1,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {testEnvironment}=require('./environment.cjs');
-const {runTool}=require('../meta-common/run-tool.cjs');
+const {runTool}=require('../meta-common/etc-runtool.cjs');
 const root=path.resolve(__dirname,'..');
 
 function validateNodeArguments(args) {

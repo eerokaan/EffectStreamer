@@ -12,7 +12,7 @@ const { registerRecordingRoutes } = require("./routes/recordings.js");
 const { Prolific } = require("./services/Prolific.js");
 const { AdmissionFlow } = require("./services/AdmissionFlow.js");
 const { RecoveryPolicy } = require("./services/RecoveryPolicy.js");
-const {createTransientPaths}=require('@effectstreamer/meta-common/transient-paths');
+const {createTransientPaths}=require('@effectstreamer/meta-common/paths-transient');
 
 function createCoordinator({ config, root = path.join(os.homedir(), "effectstreamer", "sessions") }) {
     const release=createTransientPaths({anchor:root}).acquireProcessLock('est-server','results');

@@ -6,7 +6,7 @@ const { EnrollmentStore } = require("../../est-server/src/services/EnrollmentSto
 const { RecoveryPolicy } = require("../../est-server/src/services/RecoveryPolicy.js");
 const { normalizeConfig } = require("../../est-server/src/bootstraps/configManager.js");
 const { remoteConfig } = require("./fixtures/config.js");
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 
 function fixture(t) {
     const root=checkoutPaths().temporaryDirectory('est-server','est-recovery-');

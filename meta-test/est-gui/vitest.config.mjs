@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 import { resolve } from "node:path";
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),guiRequire=createRequire(new URL('../../est-gui/package.json',import.meta.url));
-const {checkoutPaths}=require('../../meta-common/transient-paths.cjs');
+const {checkoutPaths}=require('../../meta-common/paths-transient.cjs');
 const {testEnvironment}=require('../environment.cjs');
 const paths=checkoutPaths(),environment=testEnvironment('est-gui');
 Object.assign(process.env,environment);
