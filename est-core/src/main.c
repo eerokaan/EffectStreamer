@@ -8,10 +8,12 @@
 #include <getopt.h>
 #include <limits.h>
 #include <math.h>
+#include <gmodule.h>
 #include "effectstreamer.h"
 #include "device/discovery.h"
 #include "device/devicecheck.h"
 #include "transient.h"
+#include "gstreamer-runtime.h"
 
 enum {
     OPTION_PEER_IP = 1 << 0,
@@ -164,7 +166,7 @@ static const char* get_first_option_name(guint supplied_options) {
     return "unknown option";
 }
 
-int main(int argc, char* argv[]) {
+G_MODULE_EXPORT int est_application_main(int argc, char* argv[]) {
     // CLI option storage and defaults
     int option_code;
     int exit_code;
@@ -497,13 +499,13 @@ int main(int argc, char* argv[]) {
     }
 
     // Validate parsed arguments: GStreamer
-    gchar* executable_path=effectstreamer_executable_path(&init_error);
+    gchar* executable_path=effectstreamer_executable_path(argv[0],&init_error);
     if(!executable_path || !effectstreamer_transient_init(executable_path,&init_error)) {
         fprintf(stderr,"Error: Could not initialize transient storage: %s\n",init_error?init_error->message:"unknown error");
         g_free(executable_path);g_clear_error(&init_error);return 1;
     }
     g_free(executable_path);
-    if (!gst_init_check(NULL, NULL, &init_error)) {
+    if (!effectstreamer_gst_init(&init_error)) {
         fprintf(
             stderr, "Error: Could not initialize GStreamer: %s\n", init_error ? init_error->message : "unknown error");
         g_clear_error(&init_error);

@@ -1,6 +1,9 @@
 # ===== DIRECTORIES ===============
 node_modules/
-build/**/gst-lib/
+build/**/gst-lib/*
+!build/linux/gst-lib/est-core.so
+!build/linux/gst-lib/est-runtime-loader
+!build/win/gst-lib/est-core.dll
 /build/runtime/
 /build/.est-bundle.*/
 /build/app/

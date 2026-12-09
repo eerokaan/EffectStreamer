@@ -9,8 +9,9 @@
 #include <sys/stat.h>
 #endif
 
-gchar* effectstreamer_executable_path(GError** error) {
+gchar* effectstreamer_executable_path(const char* argv0, GError** error) {
 #ifdef G_OS_WIN32
+    (void)argv0;
     WCHAR buffer[32768];
     DWORD length=GetModuleFileNameW(NULL,buffer,G_N_ELEMENTS(buffer));
     if(!length || length>=G_N_ELEMENTS(buffer)) {
@@ -18,22 +19,33 @@ gchar* effectstreamer_executable_path(GError** error) {
     }
     return g_utf16_to_utf8((const gunichar2*)buffer,length,NULL,NULL,error);
 #else
-    return g_file_read_link("/proc/self/exe",error);
+    /* linux-start passes the canonical public executable as argv[0]. */
+    gchar* file = realpath(argv0, NULL);
+    if (!file) g_set_error(error, G_FILE_ERROR, g_file_error_from_errno(errno), "Cannot resolve %s: %s", argv0, g_strerror(errno));
+    return file;
 #endif
 }
 static gboolean private_directory(const gchar* directory, gboolean shared_root, GError** error) {
-    if(g_mkdir(directory,0700)!=0 && errno!=EEXIST) {
-        g_set_error(error,G_FILE_ERROR,g_file_error_from_errno(errno),"Cannot create transient directory %s: %s",directory,g_strerror(errno));return FALSE;
-    }
 #ifdef G_OS_WIN32
     (void)shared_root;
     g_autofree gunichar2* name=g_utf8_to_utf16(directory,-1,NULL,NULL,error);
     if(!name)return FALSE;
+    if (!CreateDirectoryW((const WCHAR*)name, NULL)) {
+        DWORD status = GetLastError();
+        if (status != ERROR_ALREADY_EXISTS) {
+            g_set_error(error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+                        "Cannot create transient directory %s (Windows error %lu)", directory, status);
+            return FALSE;
+        }
+    }
     DWORD attributes=GetFileAttributesW((const WCHAR*)name);
     if(attributes==INVALID_FILE_ATTRIBUTES || !(attributes&FILE_ATTRIBUTE_DIRECTORY) || (attributes&FILE_ATTRIBUTE_REPARSE_POINT)) {
         g_set_error(error,G_FILE_ERROR,G_FILE_ERROR_FAILED,"Unsafe transient directory: %s",directory);return FALSE;
     }
 #else
+    if(g_mkdir(directory,0700)!=0 && errno!=EEXIST) {
+        g_set_error(error,G_FILE_ERROR,g_file_error_from_errno(errno),"Cannot create transient directory %s: %s",directory,g_strerror(errno));return FALSE;
+    }
     struct stat info;
     if(g_lstat(directory,&info)!=0) {
         g_set_error(error,G_FILE_ERROR,g_file_error_from_errno(errno),"Cannot inspect transient directory: %s",directory);return FALSE;
@@ -81,10 +93,24 @@ gboolean effectstreamer_transient_init(const gchar* executable_path, GError** er
     g_autofree gchar* temporary=g_build_filename(run,"tmp",NULL);
     if(!private_directory(temporary,FALSE,error))return FALSE;
 #ifdef G_OS_WIN32
-    g_autofree gchar* registry=g_build_filename(gst,"registry-win32.bin",NULL);
+    const gchar* triple = "x86_64-windows";
+    g_autofree gchar* registry=g_build_filename(gst,"bundled-registry-win32.bin",NULL);
 #else
-    g_autofree gchar* registry=g_build_filename(gst,"registry-linux.bin",NULL);
+    const gchar* triple = "x86_64-linux-gnu";
+    g_autofree gchar* registry=g_build_filename(gst,"bundled-registry-linux.bin",NULL);
 #endif
+    g_autofree gchar* plugins = g_build_filename(anchor, "gst-lib", triple, "lib", "gstreamer-1.0", NULL);
+    if (!g_file_test(plugins, G_FILE_TEST_IS_DIR)) {
+        g_set_error(error, G_FILE_ERROR, G_FILE_ERROR_FAILED, "Invalid bundled GStreamer plugin directory: %s", plugins);
+        return FALSE;
+    }
+    g_setenv("GST_PLUGIN_PATH", plugins, TRUE);
+    g_setenv("GST_PLUGIN_PATH_1_0", plugins, TRUE);
+    g_setenv("GST_PLUGIN_SYSTEM_PATH", "", TRUE);
+    g_setenv("GST_PLUGIN_SYSTEM_PATH_1_0", "", TRUE);
+    g_setenv("GST_REGISTRY_DISABLE", "yes", TRUE);
+    g_unsetenv("GST_PLUGIN_SCANNER");
+    g_unsetenv("GST_PLUGIN_SCANNER_1_0");
     g_setenv("TMPDIR",temporary,TRUE);g_setenv("TMP",temporary,TRUE);g_setenv("TEMP",temporary,TRUE);
     g_setenv("EST_TRANSIENT_ROOT",root,TRUE);g_setenv("XDG_CACHE_HOME",cache,TRUE);g_setenv("GST_REGISTRY",registry,TRUE);g_setenv("GST_REGISTRY_1_0",registry,TRUE);
     return TRUE;

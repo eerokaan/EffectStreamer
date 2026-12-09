@@ -34,12 +34,12 @@ In the table below, `$est_core_files` is the directory containing the prepared `
 | ---------------------------- | ----------------------------------- | ----------------------------------- | ----------- |
 | `est-server` executable      | `est-server/dist/est-server`        | `est-server/dist/est-server.exe`    | `./`        |
 | `est-core` executable        | `$est_core_files/est-core`          | `$est_core_files/est-core.exe`      | `est-core/` |
-| `est-core` and plugin hashes | `$est_core_files/build-inputs.json` | `$est_core_files/build-inputs.json` | `est-core/` |
+| Native build hashes          | `$est_core_files/build-inputs.json` | `$est_core_files/build-inputs.json` | `est-core/` |
 | GStreamer runtime            | `$est_core_files/gst-lib`           | `$est_core_files/gst-lib`           | `est-core/` |
 
-For either target, copy the contents of the fresh bundle directory, preserving relative paths. This includes the plugin scanner and `libestnetsim.so` (Linux) or `libestnetsim.dll` (Windows).
+For either target, copy the complete bundle directory, preserving relative paths. `gst-lib/` contains the native application module and the platform GStreamer runtime, including NetSim. The installation uses these files directly, without a system GStreamer installation.
 
-Install the matching [configuration files](#configuration-files) under the running account's home directory. For a remote-use study with Ubuntu on the deployment machine, install `rsync` on both the build machine and the deployment machine. After running `bundle.sh` for Linux, run the commands below from the build checkout root. Replace `user@study.example.com` with the SSH login for the account that will run `est-server`:
+Install the matching [configuration files](#configuration-files) under the running account's home directory. For a remote-use study with Ubuntu on the deployment machine, install `rsync` on both the build machine and the deployment machine. After running `runtime-bundle.sh` for Linux, run the commands below from the build checkout root. Replace `user@study.example.com` with the SSH login for the account that will run `est-server`:
 
 ```bash
 deployment_machine=user@study.example.com

@@ -176,7 +176,7 @@ There are two important factors to consider, before starting:
 
 ```
 sudo apt-get update
-sudo apt-get install python3 python3-venv git build-essential meson gcc-mingw-w64-x86-64-posix rsync
+sudo apt-get install python3 python3-venv git build-essential meson gcc-mingw-w64-x86-64-posix rsync unzip
 ```
 
 ### Step 2) Build GStreamer SDK
@@ -188,7 +188,7 @@ cd EffectStreamer/est-core
 git clone https://gitlab.freedesktop.org/gstreamer/cerbero gst-sdk
 cd gst-sdk
 
-git checkout 1.28.7
+git checkout 1.28.9
 ```
 
 #### Linux
@@ -213,7 +213,7 @@ git checkout 1.28.7
 
 ### Step 3) Build est-core with GStreamer linking
 
-From `est-core/` on the Linux build machine, select the target and its GStreamer 1.28.7 SDK.
+From `est-core/` on the Linux build machine, select the target and its GStreamer 1.28.9 SDK.
 
 For **Linux**:
 
@@ -236,38 +236,34 @@ With the chosen target set, compile `est-core`:
 bash build_scripts/build.sh
 ```
 
-The default outputs are `est-core/build/linux/est-core` and `est-core/build/win/est-core.exe`, relative to the checkout root. An `EST_CORE_OUTPUT` override must stay inside `est-core/build/`. Build locks reject concurrent writes to the same target. The standalone C build does not require Node.js and can run from any working directory.
+The default entry points are `est-core/build/linux/est-core` and `est-core/build/win/est-core.exe`. Each has a sibling `gst-lib/` containing its application module (`est-core.so` or `est-core.dll`), the Linux library loader where applicable, and runtime files from `est-gui/build/<target>/gst-lib.zip`. Keep these files together. An `EST_CORE_OUTPUT` override must stay inside `est-core/build/`. Build locks reject concurrent writes to the same target. The build does not require Node.js.
 
 The script also directs compiler scratch into `est-core/build/`. At runtime, the executable initializes its own temporary/GStreamer registry paths before GStreamer starts, even without a Node host. WAV destinations remain persistent; native recordings write directly to their WAV filenames and are finalized during normal shutdown, not atomically renamed.
 
-### Step 4) Bundle EffectStreamer NetSim Plugin
+### Step 4) Prepare the deployment bundle
 
-GStreamer loads the custom `estnetsim` plugin at runtime. Set `EST_NETSIM_PLUGIN` to the absolute path of `libestnetsim.so` (Linux) or `libestnetsim.dll` (Windows), built for the same SDK and architecture as `est-core`.
+The platform ZIP supplies the shared libraries and selected plugins, including the custom `estnetsim` used for packet loss. Static archives and debug files stay in the ZIP. Keep the two Git LFS archives in `est-gui/build/linux/` and `est-gui/build/win/` available on the build host. The SDK supplies compile/link inputs and its third-party license notices when available.
 
-From `est-core/`, keep `TARGET_OS` and `SDK` set as in Step 3 and run:
+From `est-core/`, keep `TARGET_OS` set as in Step 3 and run:
 
 ```bash
-bash build_scripts/bundle.sh
+bash build_scripts/runtime-bundle.sh
 ```
 
-The output is `est-gui/build/runtime/` at the checkout root for both targets. Once the new bundle is ready, the script replaces **only `runtime/`**, including any files you added there. The new directory contains `est-core` (or `est-core.exe`), `gst-lib/` with the plugin scanner and `estnetsim`, and `build-inputs.json` with the executable and plugin hashes.
+The output is `est-gui/build/runtime/` at the checkout root for both targets. Once the new bundle is ready, the script replaces **only `runtime/`**, including any files you added there. It contains the executable, `gst-lib/`, and `build-inputs.json` with hashes for the native executable, module, Linux loader where applicable, and NetSim.
 
 ### Step 5) Run est-core
 
-Run the commands below from the directory containing the prepared `est-core` executable and `gst-lib/` (`est-gui/build/runtime/` on the build host). Copy the bundle before bundling another target. The SDK library aliases are dereferenced so the copy does not point back to the build host.
+Run the commands below from the prepared directory (`est-gui/build/runtime/` on the build host). You can also launch the executable by absolute path from another working directory. At startup the core loads its required plugins by filename from the bundle. It does not use a scanner or read a saved registry. A missing required library or plugin stops startup. No GStreamer installation or environment setup is needed. Copy the bundle before bundling another target.
 
 #### Linux
 
 ```
-export LD_LIBRARY_PATH=$(pwd)/gst-lib/x86_64-linux-gnu/lib/${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
-export GST_PLUGIN_PATH=$(pwd)/gst-lib/x86_64-linux-gnu/lib/gstreamer-1.0
-./est-core
+./est-core --list-devices --device-type alsa
 ```
 
 #### Windows
 
 ```
-set "PATH=%CD%\gst-lib\x86_64-windows\bin;%PATH%"
-set "GST_PLUGIN_PATH=%CD%\gst-lib\x86_64-windows\lib\gstreamer-1.0"
-.\est-core.exe
+.\est-core.exe --list-devices --device-type wasapi2
 ```

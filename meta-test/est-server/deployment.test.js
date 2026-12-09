@@ -32,6 +32,6 @@ test('TURN credentials use the private server configuration without exposing its
     assert.equal(result.status,0,result.stderr);const value=JSON.parse(result.stdout);assert.equal(value.secret,'private-secret');assert.doesNotMatch(JSON.stringify(value.public),/private-secret|turnSecret/);
 });
 test('configured expiring TURN URLs cannot silently run without their shared secret',()=>{
-    const raw=remoteConfig();raw.remote.turnUrls=['turn:turn.example.org:3478?transport=udp'];raw.remote.turnSecret='';
+    const raw=remoteConfig();raw.remote.turnUrls=['turn:study.example.com:3478?transport=udp'];raw.remote.turnSecret='';
     assert.throws(()=>normalizeConfig(raw),/TURN.*secret|turnSecret/i);
 });

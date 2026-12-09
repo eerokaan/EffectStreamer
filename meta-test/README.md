@@ -23,19 +23,9 @@ SDK=/absolute/path/to/gst-sdk/build/dist/mingw_x86_64 TARGET_OS=win npm --prefix
 
 These Bash commands share the application build's SDK/compiler setup and output lock. They compile fixtures from `meta-test/est-core/fixtures/`, writing `est-core[.exe]` and `webrtc-peer[.exe]` as siblings under `est-core/build/linux/` or `est-core/build/win/`. They do not modify the distribution binaries.
 
-Native integration tests use `est-core` and its matching `webrtc-peer` from the Linux build. Configure matching GStreamer library/plugin paths as shown below. Native ALSA integration also needs a working `null` device.
-
-For source-built Linux executables, keep the matching SDK runtime and the real custom `estnetsim` plugin available when running tests (building alone does not configure the parent shell):
+Native integration tests use `est-core` and its matching `webrtc-peer` from the Linux build. The test builder puts both application modules and the runtime from `est-gui/build/linux/gst-lib.zip` in their adjacent `gst-lib/`. Both executables discover the bundled plugins in-process. Native ALSA integration also needs a working `null` device.
 
 ```bash
-export SDK=/absolute/path/to/gst-sdk/build/dist/linux_x86_64
-export EST_NETSIM_PLUGIN=/absolute/path/to/libestnetsim.so
-export LD_LIBRARY_PATH="$SDK/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-
-export GST_PLUGIN_SYSTEM_PATH="$SDK/lib/x86_64-linux-gnu/gstreamer-1.0"
-export GST_PLUGIN_PATH="$(dirname -- "$EST_NETSIM_PLUGIN")"
-export GST_PLUGIN_SCANNER="$SDK/libexec/gstreamer-1.0/gst-plugin-scanner"
-
 EST_NETSIM_INTEGRATION=1 EST_NATIVE_INTEGRATION=1 npm --prefix meta-test test
 ```
 

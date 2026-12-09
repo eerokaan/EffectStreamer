@@ -1,0 +1,15 @@
+gstreamer
+gstbase
+gstallocators linux
+gstsctp
+gstrtp
+gsttag
+gstapp
+gstnet
+gstvideo
+gstaudio
+gstpbutils
+gstriff
+gstsdp
+gstwebrtc
+gstwebrtcnice

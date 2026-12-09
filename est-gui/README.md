@@ -51,7 +51,7 @@ If you have the packaged desktop app or website, you can skip this section. To b
 
 GUI builds use `est-gui/build/app/` for the compiled Electron app, `cache/` for tool caches, and `runs/` for temporary build files. Keep `est-gui/build/` and `est-gui/dist/` on the same filesystem so a finished release can be published by renaming it.
 
-For desktop builds, follow the [est-core build guide](../est-core/README.md#compilation) to prepare the Linux build machine. Export `SDK` and `EST_NETSIM_PLUGIN` as absolute paths to the GStreamer 1.28.7 SDK and custom `estnetsim` plugin for the target platform. To package a runtime already prepared by `bundle.sh`, set `EST_GUI_CORE_RESOURCES` to the absolute path of `est-gui/build/runtime/`.
+For desktop builds, follow the [est-core build guide](../est-core/README.md#compilation) to compile the native core for the target. Packaging uses that build and `est-gui/build/<target>/gst-lib.zip`; the archive already includes NetSim. To package a complete runtime already prepared by `runtime-bundle.sh`, set `EST_GUI_CORE_RESOURCES` to the absolute path of `est-gui/build/runtime/`.
 
 ### Linux
 

@@ -6,6 +6,11 @@ gst-lib/
 # ===== PARTIAL DIRECTORIES ===============
 dist/*
 !dist/est-core*
+!dist/gst-lib/
+dist/gst-lib/*
+!dist/gst-lib/est-core.so
+!dist/gst-lib/est-core.dll
+!dist/gst-lib/est-runtime-loader
 
 # ===== FILES ===============
 .DS_Store

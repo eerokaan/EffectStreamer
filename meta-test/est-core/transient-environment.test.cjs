@@ -17,11 +17,13 @@ test('standalone C startup sets managed scratch and registry paths without a Nod
     finally {process.env.PATH=old;}
     assert.equal(compiled.status,0,compiled.stderr);
     assert.ok(fs.readFileSync(capture,'utf8').startsWith(checkoutPaths().base+'/est-core/runs/'),'native-test compiler scratch must be managed');
-    const inherited=path.join(root,'inherited.bin'),probe=spawnSync('gst-inspect-1.0',['--version']);
-    const result=spawnSync(executable,probe.status===0?['gst-inspect-1.0','coreelements']:[],{cwd:'/',env:{...process.env,TMPDIR:'/outside',GST_REGISTRY:'/outside/registry',GST_REGISTRY_1_0:inherited},encoding:'utf8'});
+    const plugins=path.join(root,'gst-lib/x86_64-linux-gnu/lib/gstreamer-1.0');
+    fs.mkdirSync(plugins,{recursive:true});
+    const inherited=path.join(root,'inherited.bin');
+    const result=spawnSync(executable,[],{cwd:'/',env:{...process.env,TMPDIR:'/outside',GST_REGISTRY:'/outside/registry',GST_REGISTRY_1_0:inherited,GST_PLUGIN_PATH_1_0:'/outside',GST_REGISTRY_DISABLE:'no'},encoding:'utf8'});
     assert.equal(result.status,0,result.stderr);const value=JSON.parse(result.stdout.split('\n')[0]),base=createTransientPaths({anchor:root}).base;
-    assert.ok(value.tmp.startsWith(base+'/est-core/runs/'));assert.equal(value.cache,base+'/est-core/cache');assert.equal(value.registry,base+'/est-core/cache/gstreamer/registry-linux.bin');
+    assert.ok(value.tmp.startsWith(base+'/est-core/runs/'));assert.equal(value.cache,base+'/est-core/cache');assert.equal(value.registry,base+'/est-core/cache/gstreamer/bundled-registry-linux.bin');
+    assert.equal(value.plugins,plugins);assert.equal(value.system,'');assert.equal(value.registryDisabled,'yes');
     assert.equal(fs.existsSync(inherited),false,'the versioned registry variable must not bypass the managed cache');
-    if(probe.status===0)assert.ok(fs.existsSync(value.registry));
     t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
 });
